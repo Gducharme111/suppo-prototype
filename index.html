@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suppo — Find every legit supplement store in South Africa</title>
+<meta name="theme-color" content="#EFEDE8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+/* ======================================================================
+   THEME TOKENS — swap here. Swiss/Nordic restraint (warm paper, night ink,
+   ONE accent, hairlines, 8px scale) + floating-UI patterns from a modern
+   map app (white pill, chips, bottom sheet, dark tab bar).
+   Map / pin / cluster colours live in the CONFIG block in the script.
+   ====================================================================== */
+:root{
+  --font:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --paper:#EFEDE8;          /* map ground, warm off-white      */
+  --card:#FFFFFF;           /* floating surfaces                */
+  --ink:#14141A;            /* night ink                        */
+  --ink-2:#5C5C66;
+  --ink-3:#8D8D96;
+  --fill:#F3F1ED;           /* quiet chip / secondary button fill */
+  --hairline:rgba(20,20,26,.10);
+  --accent:#2437D6;         /* the single accent                */
+  --accent-2:#3A4EF0;       /* tonal partner, primary button only */
+  --accent-soft:rgba(36,55,214,.08);
+  --tab:#14141A;
+  --r-pill:999px;--r-sheet:24px;--r-btn:16px;
+  --shadow:0 1px 2px rgba(20,20,26,.05),0 10px 30px -10px rgba(20,20,26,.22);
+  --s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:40px;
+  --col:min(432px,100vw);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#map{position:fixed;inset:0}
+.maplibregl-canvas{outline:none}
+.label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);line-height:16px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- top: pill + chips ---------- */
+.top{position:fixed;z-index:6;top:max(var(--s2),env(safe-area-inset-top));left:var(--s2);width:calc(var(--col) - 32px);display:flex;flex-direction:column;gap:var(--s1);animation:rise .6s ease both}
+.pill{display:flex;align-items:center;gap:12px;min-height:64px;padding:var(--s1) var(--s1) var(--s1) var(--s2);background:var(--card);border-radius:var(--r-pill);box-shadow:var(--shadow)}
+.mark{width:32px;height:32px;flex:none;border-radius:10px;background:var(--accent);display:grid;place-items:center}
+.mark svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.5}
+.titles{flex:1;min-width:0}
+.wordmark{font-weight:700;font-size:20px;line-height:24px;letter-spacing:-.045em}
+.tagline{font-size:12px;line-height:16px;color:var(--ink-2);letter-spacing:-.005em}
+.iconbtn{position:relative;width:48px;height:48px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:background .15s}
+.iconbtn[aria-pressed=true]{background:var(--ink);color:#fff}
+.iconbtn .badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#fff;font-size:10px;font-weight:600;line-height:16px;text-align:center;display:none}
+.iconbtn.has .badge{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;transition:opacity .2s}
+.chips.closed{display:none}
+.chip{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);background:var(--card);box-shadow:0 1px 2px rgba(20,20,26,.06),0 4px 14px -6px rgba(20,20,26,.2);font-size:12.5px;font-weight:500;letter-spacing:-.01em;color:var(--ink);transition:background .15s,color .15s,opacity .15s}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.chip.off{background:rgba(255,255,255,.72);color:var(--ink-3);box-shadow:none;border:1px solid var(--hairline)}
+.chip.off .dot{background:transparent;border:1px solid var(--ink-3)}
+.chip.all{background:var(--ink);color:#fff}
+.chip.all.part{background:var(--card);color:var(--ink)}
+.chip.soon{background:transparent;box-shadow:none;border:1px dashed rgba(20,20,26,.22);color:var(--ink-2);cursor:default}
+.chip.soon small{font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+
+/* ---------- bottom: locate + sheet + tab bar ---------- */
+.bottom{position:fixed;z-index:6;left:var(--s2);bottom:max(var(--s2),env(safe-area-inset-bottom));width:calc(var(--col) - 32px);display:flex;flex-direction:column;gap:12px;pointer-events:none}
+.bottom>*{pointer-events:auto}
+.locrow{display:flex;justify-content:flex-end}
+.loc{width:48px;height:48px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--accent)}
+.sheet{position:relative;background:var(--card);border-radius:var(--r-sheet);box-shadow:var(--shadow);padding:var(--s2) var(--s3) var(--s3)}
+.grab{width:40px;height:4px;border-radius:2px;background:rgba(20,20,26,.14);margin:0 auto var(--s2)}
+.sheet h2{font-weight:700;font-size:28px;line-height:32px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.sheet h2.store{font-size:24px;line-height:28px;letter-spacing:-.04em;margin-top:12px}
+.sheet .sub{margin-top:var(--s1);font-size:14px;line-height:20px;color:var(--ink-2);letter-spacing:-.01em}
+.sheet .addr{margin-top:6px;font-size:14px;line-height:20px;color:var(--ink-2);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tagchip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.tagchip i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.soonrow{margin-top:var(--s2);padding-top:12px;border-top:1px solid var(--hairline);display:flex;align-items:flex-start;gap:var(--s2)}
+.soonrow .label{flex:none;padding-top:2px;color:var(--ink-2)}
+.soonrow p{font-size:12.5px;line-height:20px;color:var(--ink-2);letter-spacing:-.005em}
+.btns{display:flex;gap:12px;margin-top:var(--s3)}
+.btn{flex:1;height:56px;border-radius:var(--r-btn);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;letter-spacing:-.015em;text-decoration:none;transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid rgba(20,20,26,.18)}
+.btn.pri{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff}
+.sheet .close{position:absolute;top:var(--s2);right:var(--s2);width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--ink-2)}
+.sheet .close svg{width:16px;height:16px}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:4px;padding:6px;background:var(--tab);border-radius:var(--r-pill);box-shadow:var(--shadow)}
+.tab{flex:1;height:44px;border-radius:var(--r-pill);font-size:14px;font-weight:600;letter-spacing:-.01em;color:rgba(255,255,255,.72);cursor:default}
+.tab.on{background:#fff;color:var(--ink)}
+
+/* hover tooltip (desktop) */
+.tip{position:fixed;z-index:10;left:0;top:0;max-width:280px;padding:12px 16px;background:var(--card);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--hairline);opacity:0;transform:translate(-50%,calc(-100% - 16px));transition:opacity .12s;pointer-events:none}
+.tip.on{opacity:1}
+.tip .label{color:var(--accent)}
+.tip b{display:block;margin-top:2px;font-size:15px;line-height:20px;letter-spacing:-.025em}
+.tip span{display:block;margin-top:2px;font-size:12.5px;line-height:18px;color:var(--ink-2)}
+
+.maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important;color:var(--ink-3)!important;font-family:var(--font);font-size:10px;border-radius:8px}
+.maplibregl-ctrl-attrib a{color:var(--ink-3)!important}
+.maplibregl-ctrl-bottom-right{margin:0 8px 8px 0}
+@keyframes rise{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media (min-width:700px){
+  .top{left:var(--s3);top:var(--s3);width:calc(var(--col) - 48px)}
+  .bottom{left:var(--s3);bottom:var(--s3);width:calc(var(--col) - 48px)}
+  .maplibregl-ctrl-bottom-right{margin:0 16px 16px 0}
+}
+@media (max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 8px;-webkit-overflow-scrolling:touch}.chips::-webkit-scrollbar{display:none}.chip{flex:none}}
+@media (max-width:420px){.sheet h2{font-size:24px;line-height:28px}.sheet h2.store{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Map of supplement stores in South Africa"></div>
+
+<header class="top">
+  <div class="pill">
+    <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="titles">
+      <div class="wordmark">Suppo</div>
+      <div class="tagline">Find every legit supplement store in South Africa.</div>
+    </div>
+    <button class="iconbtn" id="ftoggle" aria-pressed="true" aria-label="Filters">
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      <span class="badge" id="fbadge">0</span>
+    </button>
+  </div>
+  <div class="chips" id="chips" aria-label="Filter by brand"></div>
+</header>
+
+<div class="bottom">
+  <div class="locrow"><button class="loc" aria-label="Locate me" title="Near me (coming soon)">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>
+  </button></div>
+
+  <section class="sheet" id="summary">
+    <div class="grab"></div>
+    <div class="label">All of South Africa</div>
+    <h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2>
+    <p class="sub"><span id="b">0</span> brands · <span id="sh">Show only what matters.</span></p>
+    <div class="soonrow"><span class="label">Coming soon</span><p>Product catalogue &amp; cross-store price comparison · 3D store walkthroughs</p></div>
+  </section>
+
+  <section class="sheet" id="detail" hidden>
+    <div class="grab"></div>
+    <button class="close" id="dclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <span class="tagchip"><i></i><span id="db"></span></span>
+    <h2 class="store" id="ds"></h2>
+    <p class="addr" id="da"></p>
+    <div class="btns">
+      <button class="btn sec" type="button">Details</button>
+      <a class="btn pri" id="dir" target="_blank" rel="noopener">Directions</a>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="Primary">
+    <button class="tab on" type="button">Map</button><button class="tab" type="button">Saved</button><button class="tab" type="button">Menu</button>
+  </nav>
+</div>
+
+<div class="tip" id="tip"><div class="label" id="tb"></div><b id="ts"></b><span id="ta"></span></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+/* ===== DESIGN CONFIG — swap basemap / pin / cluster styling here ===== */
+const CONFIG={
+  basemapStyle:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json', // any MapLibre style URL or inline style object
+  basemapTweaks:{ // muted, paper-like: recolour layers by id after load
+    background:{'background-color':'#EFEDE8'},
+    water:{'fill-color':'#DCE3E8'},
+    landcover:{'fill-color':'#E8E6DF'},landuse_residential:{'fill-color':'#EDEBE5'},landuse:{'fill-color':'#EDEBE5'},
+    park_national_park:{'fill-color':'#E6E7DD'},park_nature_reserve:{'fill-color':'#E6E7DD'},
+  },
+  basemapLabelColor:'#8D8D96',basemapLabelHalo:'rgba(239,237,232,.9)',
+  pin:{color:'#2437D6',stroke:'#FFFFFF',selected:'#14141A',haloOpacity:.16,radius:[4.5,6,9],haloRadius:[10,13,18],captionFromZoom:11.5},
+  cluster:{color:'#2437D6',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
+  clusterRadiusPx:46,clusterMaxZoom:10,
+  bounds:[[16.2,-35.2],[33.2,-21.9]],   // South Africa
+};
+/* Each store: [brand, store name, full address (as listed in the Suppo doc), lat, lon, precision]
+   precision: 0 street/mall exact · 1 centre or street area · 2 suburb/town approximate */
+const STORES = [["Muscle Medz","Somerset West","Cnr De Beers Ave & Broadway Blvd (R44), Somerset West, 7581",-34.069124,18.825571,1],["Muscle Medz","Sea Point","56 Main Rd, Sea Point, Cape Town",-33.917222,18.392222,2],["Muscle Medz","Claremont","MontClare Place, cnr Main Rd & Campground Rd, Claremont, 7708",-33.977634,18.465672,0],["Muscle Medz","Tygervalley","Shop 2B, 102 Edward Rd, Bellville, 7530",-33.882122,18.635307,1],["Muscle Medz","Vanderbijlpark","The Sanctuary Centre, 19 Olifantsrivier St, SE4, Vanderbijlpark, 1911",-26.732986,27.860848,2],["Muscle Medz","Springs","Shop U28A, Springs Mall, cnr Wit Rd & Jan Smuts Rd, Lodeyko, Springs, 1559",-26.275453,28.454257,0],["Muscle Medz","Boksburg","144 Ridge Rd, Bartlett AH, Boksburg, 1459",-26.186623,28.264959,1],["Muscle Medz","Potchefstroom","Cnr Thabo Mbeki Dr & Kremetart St, Van der Hoff Park, Potchefstroom, 2531",-26.692517,27.097435,1],["Muscle Medz","Nelspruit (Mbombela)","The Grove Shopping Centre, cnr R40 White River Road & Gorge Street, Riverside, Mbombela, 1201",-25.442468,30.962141,0],["Xtreme Nutrition","Alberton","Meyersdal Mall, Shop UL2A, Hennie Alberts St, Meyersdal, Alberton",-26.290122,28.090474,0],["Xtreme Nutrition","Bryanston","Hobart Grove Shopping Centre, Shop F15, 52 Hobart Road, Bryanston, Johannesburg",-26.075578,28.027251,1],["Xtreme Nutrition","Cedar Square","Cedar Square Shopping Centre, Shop U7, Cedar Road, Fourways, Johannesburg",-25.98257,27.975841,1],["Xtreme Nutrition","Fourways Mall","Fourways Mall, Shop G115 (next to Dis-Chem), Ruby Close & Witkoppen Road, Fourways, Johannesburg",-26.018457,28.005597,0],["Xtreme Nutrition","Cresta","Cresta Shopping Centre, Shop CGL202B, Valley Lane, Randburg, Johannesburg",-26.130762,27.975192,0],["Xtreme Nutrition","Clearwater Mall","Clearwater Mall, Shop LM 053B, Hendrik Potgieter Rd & Christiaan de Wet Rd, Strubens Valley, Roodepoort",-26.12749,27.904467,0],["Xtreme Nutrition","Benmore","Benmore Shopping Centre, Shop G58, Grayston Dr & Benmore Rd, Benmore Gardens, Sandton",-26.099957,28.050338,0],["Xtreme Nutrition","Morningside","Morningside Shopping Centre, Shop L27, cnr Rivonia Rd & Outspan Rd, Morningside, Sandton",-26.08271,28.060029,0],["Xtreme Nutrition","Rosebank","Rosebank Mall, Shop C315 (next to Dis-Chem), 15A Cradock Ave, Rosebank, Johannesburg",-26.146604,28.041075,0],["Xtreme Nutrition","Brooklyn Mall","Brooklyn Mall, Shop S029B, cnr Veale St & Fehrsen St, Nieuw Muckleneuk, Pretoria",-25.771878,28.234375,0],["Xtreme Nutrition","Menlyn Park","Menlyn Park Shopping Centre, Shop G193, Atterbury Rd & Lois Ave, Menlyn, Pretoria",-25.782656,28.275067,0],["Xtreme Nutrition","Menlyn Maine","Menlyn Maine, Shop 29C, 180 Amarand Ave, Waterkloof Glen, Pretoria",-25.78631,28.281227,1],["Xtreme Nutrition","Claremont","Cavendish Square, Shop L85B, 1 Dreyer St, Claremont, Cape Town",-33.980517,18.46323,0],["Xtreme Nutrition","Green Point","51 Main Rd (next to Cape Royale Hotel), Green Point, Cape Town",-33.907902,18.400726,1],["Xtreme Nutrition","Canal Walk","Canal Walk Shopping Centre, Shop 457 UL, Century Blvd, Century City, Cape Town",-33.892486,18.510174,1],["Xtreme Nutrition","Cape Gate","Cape Gate Shopping Centre, Shop L52B, cnr Okavango Rd & De Bron Rd, Cape Town",-33.8529,18.693693,1],["Xtreme Nutrition","Tyger Valley","Tyger Valley Shopping Centre, Shop UL619, cnr Bill Bezuidenhout Ave & Willie van Schoor Dr, Bellville Park, Cape Town",-33.873436,18.634941,0],["Xtreme Nutrition","Gardens","Gardens Shopping Centre, Shop 18B, Mill Street, Oranjezicht, Cape Town",-33.934055,18.420107,1],["Xtreme Nutrition","Stellenbosch","Eikestad Mall, 43 Andringa Street, Stellenbosch Central, Stellenbosch",-33.935318,18.859958,0],["Xtreme Nutrition","Sea Point","Piazza St John, Shop 18, 395 Main Rd, Sea Point, Cape Town",-33.91613,18.389407,1],["Xtreme Nutrition","De Waterkant","Shop 023, Somerset Road, De Waterkant, Green Point, Cape Town",-33.914123,18.417631,1],["Xtreme Nutrition","Wembley Square","Ground Floor, Shop 2, Wembley Square, Gardens, Cape Town City Centre",-33.932678,18.422678,0],["Xtreme Nutrition","Cornubia","Shop U115, Cornubia Mall, cnr Flanders Drive & Tacoma Drive, Blackburn Estate, Mount Edgecombe",-29.717914,31.044191,1],["Xtreme Nutrition","Umhlanga","Gateway Theatre of Shopping, Shop 212, 1 Palm Blvd, Umhlanga Ridge, Durban",-29.726,31.06529,0],["Xtreme Nutrition","La Lucia","La Lucia Mall, 90 William Campbell Dr, La Lucia, Durban",-29.754056,31.064865,0],["Xtreme Nutrition","Cascades","Cascades Lifestyle Centre, Shop G112, 23 McCarthy Dr, Chase Valley Downs, Pietermaritzburg",-29.571829,30.356168,0],["Xtreme Nutrition","The Pavilion","The Pavilion, Shop 234A (near Clicks), Jack Martens Dr, Dawncliffe, Westville",-29.846265,30.925581,2],["Doorman Nutrition","Bluff","378 Tara Rd, Wentworth, Durban, 4052",-29.922311,31.006173,1],["Doorman Nutrition","Umhlanga","45 Zenith Dr, Umhlanga Ridge, 4319",-29.72155,31.063409,1],["Doorman Nutrition","Hillcrest","38-42 Old Main Rd, Hillcrest, 3650",-29.7768,30.762562,1],["Doorman Nutrition","Kloof","Shop 12, Delcairn Lifestyle Centre, 18 Village Rd, Kloof, 3610",-29.795578,30.839605,0],["Doorman Nutrition","Overport","65 Overport Dr, Essenwood, Durban, 4067",-29.838565,30.99905,1],["Doorman Nutrition","Ballito","Ashley Business Park, 7 Garlicke Dr, Ballito, 4420",-29.526706,31.198543,1],["Doorman Nutrition","Westville","Westville Junction, 7 Westville Road, Westville, 3629",-29.836036,30.917148,0],["Muscle Mecca","Nelspruit","Shop 38, Matumi Retail Centre, cnr Du Preez St, Nelspruit, 1200",-25.483021,30.999234,1],["Muscle Mecca","Ermelo","Shop 7, Game Centre, Voortrekker Road, Ermelo",-26.520106,29.98622,2],["Muscle Mecca","Secunda","Shop A9, Village Shopping Centre, cnr Nelson Mandela Dr & Vaalrivier St, Secunda",-26.516111,29.202778,2],["Muscle Mecca","Pretoria (Faerie Glen)","Shop 7, Glen Village Centre, cnr Solomon Mahlangu Dr & Olympus Dr, Faerie Glen, Pretoria, 0081",-25.800453,28.312959,1],["Muscle Mecca","Centurion","The Gate Centurion, Shop 2, Level 1, cnr John Vorster Dr & Akkerboom St, Zwartkop, Centurion, 0051",-25.867222,28.176389,2],["Muscle Mecca","Table Bay","Shop G408, Table Bay Mall, cnr R27 & Berkshire Blvd, Sunningdale, Cape Town, 7441",-33.786051,18.478105,0],["Muscle Mecca","Greenstone","Shop LL008C, Greenstone Shopping Centre, cnr Modderfontein Rd & Van Riebeeck Ave, Greenstone Hill, Modderfontein, 1609",-26.118389,28.141033,0],["Muscle Mecca","Ruimsig","Shop 2, Ruimsig Centre, cnr Doreen Rd & Hendrik Potgieter Rd, Roodepoort, 1724",-26.090917,27.871933,2],["Muscle Mecca","Randburg","Shop 14A, Northlands Corner, Witkoppen Rd, Northriding, 2169",-26.03529,27.970666,2],["Muscle Mecca","Port Elizabeth (Gqeberha)","Moffett on Main Lifestyle Centre, cnr Main Rd & 17th Avenue, Walmer, 6070",-33.978655,25.583212,1],["Muscle Mecca","Stellenbosch","Stelmont, 4B Andringa St, Stellenbosch Central, Stellenbosch, 7600",-33.931293,18.860031,1],["Muscle Mecca","Winelands (Paarl)","Shop G24A, Winelands Square, cnr R101 & Sandwyk St, Paarl, 7646",-33.765649,18.966882,0],["Muscle Mecca","Glenvista","Cnr Bellairs Dr & Sneeuberg St, Glenvista, Johannesburg, 2091",-26.291778,28.070349,1],["Psycho Skull","Rustenburg","Shop 04, Safari Spar Complex, Arend Rd, Rustenburg, 2999",-25.699721,27.230327,1],["Psycho Skull","Brits","Cnr Schutte Ave & Central St, Brits, 0250",-25.629668,27.788511,1],["Psycho Skull","Uitenhage (Kariega)","2 Frans Cres, Scheepershoogte, Kariega, 6229",-33.774389,25.429877,1],["Supplement World","Bellville South","Unit 22-24, TAC Business Park, 1 Sapphire St, Bellville South, Cape Town, 7530",-33.920229,18.662737,1],["Nutrition Rage","Witbank (head office)","Jetvest Building, Cnr Linden & Neven St, eMalahleni, 1035",-25.876828,29.245312,1],["Nutrition Rage","Middelburg","Unit 7, Aerorand Square, 86 Keiskamma Dr, Aerorand, Middelburg, 1050",-25.801014,29.450256,2],["Nutrition Rage","Boksburg","Shop 3, Mall@Carnival, Cnr Heidelberg Rd & Airport Rd, Dalpark, Brakpan, 1541",-26.25635,28.321866,1],["Nutrition Rage","Potchefstroom","26 Holtzhausen Rd, Baillie Park, Potchefstroom, 2531",-26.709995,27.113743,1],["Nutrition Rage","Blouberg","Unit 8, Leonardo Park, 9 Parklands Main Rd, Bloubergstrand, Cape Town, 7441",-33.818874,18.495727,1],["Fitness Empire","Umhlanga","Shop 1B, West Palm, 4 Palm Blvd, Umhlanga, 4319",-29.724439,31.067692,1],["Fitness Empire","Westwood Mall (Westville)","inside Planet Fitness, Westwood Mall, 16 Lincoln Terrace, Westville, 3629",-29.828636,30.961386,1],["HealthTwin","Centurion Lifestyle Centre","Shop 17, Centurion Lifestyle Centre, cnr Lenchen Ave & Old Johannesburg Rd, Hennopspark, Centurion, 0157",-25.84972,28.174166,2],["HealthTwin","Mall@Reds","Shop 60A, Mall@Reds, cnr Rooihuiskraal Rd & Hendrik Verwoerd Dr, Rooihuiskraal North, Centurion, 0157",-25.872607,28.13694,1],["PNS","Fourways","The Buzz Shopping Centre, 1 Nerine Street, Witkoppen, Fourways, 2068 (next to Planet Fitness)",-26.004472,28.004245,2],["PNS","Midrand (Kyalami Corner)","Shop 36A, Lower Level, Kyalami Corner, cnr Main Road & Pitts Avenue, Kyalami, Midrand, 1684",-25.98408,28.07502,0],["PNS","Lonehill","Lonehill Shopping Centre, 22 Lonehill Boulevard, Lone Hill, 2062 (next to Virgin Active)",-26.013834,28.024835,0],["PNS","Tokai (Blue Route Mall)","Shop G106, Ground Floor, Entrance 2, Blue Route Mall, 16 Tokai Road, Tokai, Cape Town, 7945",-34.063578,18.453485,0],["PNS","Table View (Bayside Mall)","Shop 15C, Bayside Mall, cnr Blaauwberg Road & W Coast Rd, Table View, Cape Town, 7443",-33.822502,18.489621,0],["PNS","Westville (The Pavilion)","Shop 342, food court level, The Pavilion Shopping Centre, Jack Martens Drive, Westville, 3611",-29.845915,30.926031,2],["Chrome Supplements","Waterglen (Pretoria)","Shop 30, Waterglen Shopping Centre, cnr Garsfontein Rd & January Masilela Drive, Waterkloof Glen, Pretoria, 0181",-25.794699,28.282005,0],["Chrome Supplements","Kolonnade (Pretoria)","Shop 16A, Kolonnade Retail Park, cnr Enkeldoorn Street & Sefako Makgatho Drive, Montana Park, Pretoria, 0186",-25.676841,28.252677,0],["Chrome Supplements","Rosebank","Shop NM03, The Zone@Rosebank, 177 Oxford Rd, Rosebank, Johannesburg, 2196",-26.145458,28.043054,0],["Chrome Supplements","Dainfern Square","Shop 17, Dainfern Square, Broadacres Drive, Fourways, Sandton, 2055",-25.98845,28.007469,2],["Chrome Supplements","Fourways (The Buzz)","Shop 19, The Buzz Shopping Centre, Witkoppen Rd, Fourways, Sandton, 2055",-26.004122,28.004695,2],["Chrome Supplements","Stoneridge (Edenvale)","Shop U15, Stoneridge Shopping Centre, 1 Stoneridge Drive, Edenvale, 1609",-26.121749,28.139415,1],["Chrome Supplements","Mall@Reds (Centurion)","Shop 101, Mall@Reds, Hendrik Verwoerd Drive, Centurion, 0157",-25.856162,28.183517,1],["Chrome Supplements","Grayston (Sandton)","Shop 9, Grayston Shopping Centre, cnr Grayston Drive & Helen Road, Strathavon, Sandton, 2196",-26.098207,28.057159,1],["Chrome Supplements","Norwood","Shop 1, 82 Iris Rd, Norwood, Johannesburg, 2117",-26.159757,28.07047,0]];
+const SHORT={'Muscle Medz':'Muscle Medz','Xtreme Nutrition':'Xtreme','Doorman Nutrition':'Doorman','Muscle Mecca':'Muscle Mecca','Psycho Skull':'Psycho Skull','Supplement World':'Supp World','Nutrition Rage':'Nutrition Rage','Fitness Empire':'Fitness Empire','HealthTwin':'HealthTwin','PNS':'PNS','Chrome Supplements':'Chrome'};
+const BRANDS=[...new Set(STORES.map(s=>s[0]))];
+const hidden=new Set();
+const $=id=>document.getElementById(id);
+const feat=s=>({type:'Feature',properties:{brand:s[0],cap:SHORT[s[0]]||s[0],store:s[1],addr:s[2],lat:s[3],lon:s[4]},geometry:{type:'Point',coordinates:[s[4],s[3]]}});
+const visible=()=>STORES.filter(s=>!hidden.has(s[0])).map(feat);
+const fc=()=>({type:'FeatureCollection',features:visible()});
+
+/* ---------- chips ---------- */
+const chipsEl=$('chips');
+function renderChips(){
+  chipsEl.innerHTML='';
+  const all=document.createElement('button');all.className='chip all'+(hidden.size?' part':'');all.textContent='All brands';
+  all.onclick=()=>{hidden.clear();apply()};chipsEl.append(all);
+  BRANDS.forEach(b=>{
+    const c=document.createElement('button');c.className='chip'+(hidden.has(b)?' off':'');
+    c.innerHTML='<span class="dot"></span>'+(SHORT[b]||b);c.setAttribute('aria-pressed',!hidden.has(b));
+    c.onclick=()=>{hidden.has(b)?hidden.delete(b):hidden.add(b);apply()};chipsEl.append(c);
+  });
+  ['Product type','Distance','Open now'].forEach(t=>{
+    const c=document.createElement('span');c.className='chip soon';c.innerHTML=t+' <small>Soon</small>';chipsEl.append(c);
+  });
+}
+function apply(){
+  renderChips();
+  const n=visible().length;
+  $('n').textContent=n;
+  $('b').textContent=BRANDS.length-hidden.size;
+  $('sh').textContent=hidden.size?(n+' of '+STORES.length+' shown'):'Show only what matters.';
+  $('fbadge').textContent=hidden.size;$('ftoggle').classList.toggle('has',hidden.size>0);
+  if(map.getSource&&map.getSource('stores'))map.getSource('stores').setData(fc());
+  if(sel&&hidden.has(sel.brand))closeDetail();
+}
+$('ftoggle').onclick=e=>{const b=e.currentTarget,open=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',open);chipsEl.classList.toggle('closed',!open)};
+
+/* ---------- map ---------- */
+const mobile=()=>innerWidth<700;
+const map=new maplibregl.Map({
+  container:'map',style:CONFIG.basemapStyle,
+  bounds:CONFIG.bounds,
+  fitBoundsOptions:mobile()?{padding:{top:160,bottom:400,left:12,right:12}}:{padding:{top:48,bottom:48,left:470,right:48}},
+  minZoom:3.6,maxZoom:17,maxBounds:[[-10,-62],[60,8]],attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false
+});
+map.touchZoomRotate.disableRotation();
+let sel=null;
+function openDetail(p){
+  sel=p;
+  $('db').textContent=p.brand;$('ds').textContent=p.store;$('da').textContent=p.addr;
+  $('dir').href='https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon;
+  $('summary').hidden=true;$('detail').hidden=false;
+  map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p.lon,p.lat]}}]});
+}
+function closeDetail(){
+  sel=null;$('summary').hidden=false;$('detail').hidden=true;
+  if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[]});
+}
+$('dclose').onclick=closeDetail;
+const tip=$('tip');
+function showTip(f){
+  const p=f.properties,pt=map.project(f.geometry.coordinates);
+  $('tb').textContent=p.brand;$('ts').textContent=p.store;$('ta').textContent=p.addr;
+  const w=tip.offsetWidth;tip.style.left=Math.min(Math.max(pt.x,w/2+8),innerWidth-w/2-8)+'px';tip.style.top=pt.y+'px';tip.classList.add('on');
+}
+const hideTip=()=>tip.classList.remove('on');
+map.on('load',()=>{
+  for(const [id,props] of Object.entries(CONFIG.basemapTweaks||{})){
+    if(!map.getLayer(id))continue;
+    for(const [k,v] of Object.entries(props)){try{map.setPaintProperty(id,k,v)}catch(e){}}
+  }
+  for(const l of map.getStyle().layers){
+    if(l.type==='symbol'){try{map.setPaintProperty(l.id,'text-color',CONFIG.basemapLabelColor);map.setPaintProperty(l.id,'text-halo-color',CONFIG.basemapLabelHalo)}catch(e){}}
+  }
+  const P=CONFIG.pin,C=CONFIG.cluster,R=C.radiusSteps;
+  map.addSource('stores',{type:'geojson',data:fc(),cluster:true,clusterRadius:CONFIG.clusterRadiusPx,clusterMaxZoom:CONFIG.clusterMaxZoom});
+  map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  const cl=['has','point_count'],pt=['!',['has','point_count']];
+  const step=(a,b,c)=>['step',['get','point_count'],a,5,b,12,c];
+  map.addLayer({id:'cl-halo',type:'circle',source:'stores',filter:cl,paint:{'circle-color':C.color,'circle-opacity':C.haloOpacity,'circle-radius':step(R[0]+9,R[1]+10,R[2]+11)}});
+  map.addLayer({id:'cl',type:'circle',source:'stores',filter:cl,paint:{'circle-color':C.color,'circle-stroke-color':C.stroke,'circle-stroke-width':2.5,'circle-radius':step(R[0],R[1],R[2])}});
+  map.addLayer({id:'cl-n',type:'symbol',source:'stores',filter:cl,layout:{'text-field':['get','point_count_abbreviated'],'text-font':C.textFont,'text-size':13,'text-allow-overlap':true},paint:{'text-color':C.text}});
+  map.addLayer({id:'pin-halo',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-opacity':P.haloOpacity,'circle-radius':['interpolate',['linear'],['zoom'],4,P.haloRadius[0],10,P.haloRadius[1],15,P.haloRadius[2]]}});
+  map.addLayer({id:'pin',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-stroke-color':P.stroke,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,P.radius[0],10,P.radius[1],15,P.radius[2]]}});
+  map.addLayer({id:'pin-cap',type:'symbol',source:'stores',filter:pt,minzoom:P.captionFromZoom,layout:{'text-field':['get','cap'],'text-font':['Montserrat Medium','Open Sans Regular','Noto Sans Regular'],'text-size':11,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#14141A','text-halo-color':'rgba(255,255,255,.95)','text-halo-width':1.6}});
+  map.addLayer({id:'sel-ring',type:'circle',source:'sel',paint:{'circle-color':'rgba(0,0,0,0)','circle-stroke-color':P.selected,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,10,10,12,15,16]}});
+  const cur=v=>map.getCanvas().style.cursor=v;
+  map.on('mouseenter','pin',()=>cur('pointer'));
+  map.on('mouseleave','pin',()=>{cur('');hideTip()});
+  map.on('mousemove','pin',e=>{if(matchMedia('(hover:hover)').matches)showTip(e.features[0])});
+  let hit=false;
+  map.on('click','pin',e=>{hit=true;hideTip();const f=e.features[0];openDetail(f.properties);
+    map.easeTo({center:f.geometry.coordinates,duration:500,offset:mobile()?[0,-120]:[mobile()?0:200,0]});});
+  map.on('mouseenter','cl',()=>cur('pointer'));map.on('mouseleave','cl',()=>cur(''));
+  map.on('click','cl',async e=>{
+    hit=true;const f=e.features[0];
+    const z=await map.getSource('stores').getClusterExpansionZoom(f.properties.cluster_id);
+    map.easeTo({center:f.geometry.coordinates,zoom:z+.4,duration:600});
+  });
+  map.on('click',()=>{if(hit){hit=false;return}if(sel)closeDetail()});
+  map.on('zoomstart',hideTip);map.on('dragstart',hideTip);
+  window.__ready=true;
+});
+map.on('idle',()=>{window.__idle=true});
+apply();
+</script>
+</body>
+</html>
