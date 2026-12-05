@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="7.04" ry="7.04" fill="#013D9F"/>
+  <svg x="4.48" y="6.86" width="23.04" height="18.28" viewBox="220 239 688 546" fill="none">
+  <path d="M 273,381 C 305,323 390,262 421,267 C 452,262 537,323 569,381 Z" fill="#FFFFFF"/>
+    <mask id="faceKnock">
+    <rect x="0" y="0" width="1024" height="1024" fill="#fff"/>
+    <ellipse cx="359.0" cy="505.5" rx="26.6" ry="27.4" fill="#000"/>
+    <ellipse cx="478.5" cy="505.5" rx="26.6" ry="27.4" fill="#000"/>
+    <path d="M 396,555 C 408,561.5 429,561.5 441,555" fill="none" stroke="#000" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="365.7" cy="506.5" r="13.0" fill="#fff"/>
+    <circle cx="485.0" cy="506.5" r="13.0" fill="#fff"/>
+  </mask>
+  <path d="M 248,400 H 862 A 18.5,18.5 0 0 1 862,437 L 638,458 A 72,84 0 0 0 571,536 L 554,608 C 560,652 505,662 421,656 C 337,662 282,652 288,608 L 248,400 Z" fill="#FFFFFF" mask="url(#faceKnock)"/>
+  <path d="M 373.5,650 L 357,736 Q 355,752 318,728" fill="none" stroke="#FFFFFF" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 467,650 C 470,678 485,705 502,722 Q 508,752 524,720" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+
+  </svg>
+</svg>

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Suppo — Find every legit supplement store in South Africa</title>
 <meta name="theme-color" content="#EFEDE8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -25,14 +28,14 @@
   --ink-3:#8D8D96;
   --fill:#F3F1ED;           /* quiet chip / secondary button fill */
   --hairline:rgba(20,20,26,.10);
-  --accent:#2437D6;         /* the single accent                */
-  --accent-2:#3A4EF0;       /* tonal partner, primary button only */
-  --accent-soft:rgba(36,55,214,.08);
+  --accent:#013D9F;         /* logo cobalt                      */
+  --accent-2:#1753B5;       /* tonal partner, primary button only */
+  --accent-soft:rgba(1,61,159,.08);
   --tab:#14141A;
   --r-pill:999px;--r-sheet:24px;--r-btn:16px;
   --shadow:0 1px 2px rgba(20,20,26,.05),0 10px 30px -10px rgba(20,20,26,.22);
   --s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:40px;
-  --col:min(432px,100vw);
+  --col:min(480px,100vw);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -45,8 +48,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 /* ---------- top: pill + chips ---------- */
 .top{position:fixed;z-index:6;top:max(var(--s2),env(safe-area-inset-top));left:var(--s2);width:calc(var(--col) - 32px);display:flex;flex-direction:column;gap:var(--s1);animation:rise .6s ease both}
 .pill{display:flex;align-items:center;gap:12px;min-height:64px;padding:var(--s1) var(--s1) var(--s1) var(--s2);background:var(--card);border-radius:var(--r-pill);box-shadow:var(--shadow)}
-.mark{width:32px;height:32px;flex:none;border-radius:10px;background:var(--accent);display:grid;place-items:center}
-.mark svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.5}
+.mark{width:40px;height:32px;flex:none;display:grid;place-items:center}
+.mark svg{width:40px;height:32px;display:block}
 .titles{flex:1;min-width:0}
 .wordmark{font-weight:700;font-size:20px;line-height:24px;letter-spacing:-.045em}
 .tagline{font-size:12px;line-height:16px;color:var(--ink-2);letter-spacing:-.005em}
@@ -118,7 +121,16 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 
 <header class="top">
   <div class="pill">
-    <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="mark"><svg viewBox="220 239 688 546" width="40.32" height="32" aria-hidden="true" focusable="false">  <path d="M 273,381 C 305,323 390,262 421,267 C 452,262 537,323 569,381 Z" fill="#013D9F"/>
+  <path d="M 248,400 H 862 A 18.5,18.5 0 0 1 862,437 L 638,458 A 72,84 0 0 0 571,536 L 554,608 C 560,652 505,662 421,656 C 337,662 282,652 288,608 L 248,400 Z" fill="#013D9F"/>
+  <path d="M 373.5,650 L 357,736 Q 355,752 318,728" fill="none" stroke="#013D9F" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 467,650 C 470,678 485,705 502,722 Q 508,752 524,720" fill="none" stroke="#013D9F" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="359.0" cy="505.5" rx="26.6" ry="27.4" fill="#FFFFFF"/>
+  <ellipse cx="478.5" cy="505.5" rx="26.6" ry="27.4" fill="#FFFFFF"/>
+  <circle cx="365.7" cy="506.5" r="13.0" fill="#013D9F"/>
+  <circle cx="485.0" cy="506.5" r="13.0" fill="#013D9F"/>
+  <path d="M 396,555 C 408,561.5 429,561.5 441,555" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+</svg></div>
     <div class="titles">
       <div class="wordmark">Suppo</div>
       <div class="tagline">Find every legit supplement store in South Africa.</div>
@@ -175,8 +187,8 @@ const CONFIG={
     park_national_park:{'fill-color':'#E6E7DD'},park_nature_reserve:{'fill-color':'#E6E7DD'},
   },
   basemapLabelColor:'#8D8D96',basemapLabelHalo:'rgba(239,237,232,.9)',
-  pin:{color:'#2437D6',stroke:'#FFFFFF',selected:'#14141A',haloOpacity:.16,radius:[4.5,6,9],haloRadius:[10,13,18],captionFromZoom:11.5},
-  cluster:{color:'#2437D6',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
+  pin:{color:'#013D9F',stroke:'#FFFFFF',selected:'#14141A',haloOpacity:.16,radius:[4.5,6,9],haloRadius:[10,13,18],captionFromZoom:11.5},
+  cluster:{color:'#013D9F',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
   clusterRadiusPx:46,clusterMaxZoom:10,
   bounds:[[16.2,-35.2],[33.2,-21.9]],   // South Africa
 };
