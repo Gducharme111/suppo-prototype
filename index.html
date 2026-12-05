@@ -72,7 +72,26 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .bottom{position:fixed;z-index:6;left:var(--s2);bottom:max(var(--s2),env(safe-area-inset-bottom));width:calc(var(--col) - 32px);display:flex;flex-direction:column;gap:12px;pointer-events:none}
 .bottom>*{pointer-events:auto}
 .locrow{display:flex;justify-content:flex-end}
-.loc{width:48px;height:48px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--accent)}
+.loc{width:48px;height:48px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--accent);transition:background .15s,color .15s}
+.loc[aria-pressed=true]{background:var(--accent);color:#fff}
+.loc[aria-busy=true] svg{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+/* ---------- stores near me ---------- */
+.cta{width:100%;height:48px;margin-top:var(--s2);border-radius:var(--r-btn);border:1px solid rgba(20,20,26,.18);display:flex;align-items:center;justify-content:center;gap:var(--s1);font-size:14px;font-weight:600;letter-spacing:-.015em;color:var(--ink);transition:transform .12s}
+.cta:active{transform:scale(.98)}
+.cta svg{color:var(--accent);width:18px;height:18px}
+.nlist{list-style:none;margin-top:12px;max-height:min(34vh,288px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.nlist::-webkit-scrollbar{display:none}
+.nlist li+li{border-top:1px solid var(--hairline)}
+.nrow{width:100%;display:flex;align-items:center;gap:var(--s2);padding:12px 0;text-align:left}
+.nrow .nt{flex:1;min-width:0}
+.nrow .label{color:var(--accent)}
+.nrow b{display:block;font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow .nk{flex:none;font-size:14px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.nrow svg{width:16px;height:16px;color:var(--ink-3)}
+.nmsg .btn{margin-top:var(--s2);height:48px;width:100%;flex:none}
+.dist{margin-left:var(--s1);font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:-.01em;font-variant-numeric:tabular-nums;vertical-align:middle}
 .sheet{position:relative;background:var(--card);border-radius:var(--r-sheet);box-shadow:var(--shadow);padding:var(--s2) var(--s3) var(--s3)}
 .grab{width:40px;height:4px;border-radius:2px;background:rgba(20,20,26,.14);margin:0 auto var(--s2)}
 .sheet h2{font-weight:700;font-size:28px;line-height:32px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
@@ -144,7 +163,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 </header>
 
 <div class="bottom">
-  <div class="locrow"><button class="loc" aria-label="Locate me" title="Near me (coming soon)">
+  <div class="locrow"><button class="loc" id="loc" aria-pressed="false" aria-label="Stores near me" title="Stores near me">
     <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>
   </button></div>
 
@@ -153,13 +172,24 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
     <div class="label">All of South Africa</div>
     <h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2>
     <p class="sub"><span id="b">0</span> brands · <span id="sh">Show only what matters.</span></p>
+    <button class="cta" id="nearcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>Stores near me</button>
     <div class="soonrow"><span class="label">Coming soon</span><p>Product catalogue &amp; cross-store price comparison · 3D store walkthroughs</p></div>
+  </section>
+
+  <section class="sheet" id="near" hidden>
+    <div class="grab"></div>
+    <button class="close" id="nclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="label">Near you</div>
+    <h2 class="store" style="margin-top:4px" id="ntitle">Stores near you</h2>
+    <p class="sub" id="nsub"></p>
+    <div class="nmsg" id="nmsg" hidden><button class="btn sec" id="nretry" type="button">Try again</button></div>
+    <ol class="nlist" id="nlist"></ol>
   </section>
 
   <section class="sheet" id="detail" hidden>
     <div class="grab"></div>
     <button class="close" id="dclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <span class="tagchip"><i></i><span id="db"></span></span>
+    <span class="tagchip"><i></i><span id="db"></span></span><span class="dist" id="dd"></span>
     <h2 class="store" id="ds"></h2>
     <p class="addr" id="da"></p>
     <div class="btns">
@@ -189,6 +219,8 @@ const CONFIG={
   basemapLabelColor:'#8D8D96',basemapLabelHalo:'rgba(239,237,232,.9)',
   pin:{color:'#013D9F',stroke:'#FFFFFF',selected:'#14141A',haloOpacity:.16,radius:[4.5,6,9],haloRadius:[10,13,18],captionFromZoom:11.5},
   cluster:{color:'#013D9F',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
+  me:{color:'#14141A'},                 // your-location dot (ink, so it never reads as a store pin)
+  nearCount:5,                          // how many stores the "near me" list shows
   clusterRadiusPx:46,clusterMaxZoom:10,
   bounds:[[16.2,-35.2],[33.2,-21.9]],   // South Africa
 };
@@ -227,6 +259,7 @@ function apply(){
   $('fbadge').textContent=hidden.size;$('ftoggle').classList.toggle('has',hidden.size>0);
   if(map.getSource&&map.getSource('stores'))map.getSource('stores').setData(fc());
   if(sel&&hidden.has(sel.brand))closeDetail();
+  if(mode==='near'&&me)renderNear();
 }
 $('ftoggle').onclick=e=>{const b=e.currentTarget,open=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',open);chipsEl.classList.toggle('closed',!open)};
 
@@ -239,16 +272,18 @@ const map=new maplibregl.Map({
   minZoom:3.6,maxZoom:17,maxBounds:[[-10,-62],[60,8]],attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false
 });
 map.touchZoomRotate.disableRotation();
-let sel=null;
+let sel=null,mode='summary';            // mode: which sheet shows when no store is open
+const showSheet=id=>['summary','near','detail'].forEach(x=>$(x).hidden=x!==id);
 function openDetail(p){
   sel=p;
   $('db').textContent=p.brand;$('ds').textContent=p.store;$('da').textContent=p.addr;
+  $('dd').textContent=me?fmtKm(km(me,p))+' away':'';
   $('dir').href='https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon;
-  $('summary').hidden=true;$('detail').hidden=false;
+  showSheet('detail');
   map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p.lon,p.lat]}}]});
 }
 function closeDetail(){
-  sel=null;$('summary').hidden=false;$('detail').hidden=true;
+  sel=null;showSheet(mode);
   if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[]});
 }
 $('dclose').onclick=closeDetail;
@@ -278,14 +313,16 @@ map.on('load',()=>{
   map.addLayer({id:'pin-halo',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-opacity':P.haloOpacity,'circle-radius':['interpolate',['linear'],['zoom'],4,P.haloRadius[0],10,P.haloRadius[1],15,P.haloRadius[2]]}});
   map.addLayer({id:'pin',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-stroke-color':P.stroke,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,P.radius[0],10,P.radius[1],15,P.radius[2]]}});
   map.addLayer({id:'pin-cap',type:'symbol',source:'stores',filter:pt,minzoom:P.captionFromZoom,layout:{'text-field':['get','cap'],'text-font':['Montserrat Medium','Open Sans Regular','Noto Sans Regular'],'text-size':11,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#14141A','text-halo-color':'rgba(255,255,255,.95)','text-halo-width':1.6}});
+  map.addSource('me',{type:'geojson',data:meData()});
+  map.addLayer({id:'me-halo',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-opacity':.14,'circle-radius':18}});
+  map.addLayer({id:'me',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-stroke-color':'#FFFFFF','circle-stroke-width':3,'circle-radius':7}});
   map.addLayer({id:'sel-ring',type:'circle',source:'sel',paint:{'circle-color':'rgba(0,0,0,0)','circle-stroke-color':P.selected,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,10,10,12,15,16]}});
   const cur=v=>map.getCanvas().style.cursor=v;
   map.on('mouseenter','pin',()=>cur('pointer'));
   map.on('mouseleave','pin',()=>{cur('');hideTip()});
   map.on('mousemove','pin',e=>{if(matchMedia('(hover:hover)').matches)showTip(e.features[0])});
   let hit=false;
-  map.on('click','pin',e=>{hit=true;hideTip();const f=e.features[0];openDetail(f.properties);
-    map.easeTo({center:f.geometry.coordinates,duration:500,offset:mobile()?[0,-120]:[mobile()?0:200,0]});});
+  map.on('click','pin',e=>{hit=true;hideTip();const f=e.features[0];openDetail(f.properties);focus(f.geometry.coordinates)});
   map.on('mouseenter','cl',()=>cur('pointer'));map.on('mouseleave','cl',()=>cur(''));
   map.on('click','cl',async e=>{
     hit=true;const f=e.features[0];
@@ -297,6 +334,87 @@ map.on('load',()=>{
   window.__ready=true;
 });
 map.on('idle',()=>{window.__idle=true});
+
+/* ---------- stores near me ---------- */
+let me=null;                              // {lat,lon} once located
+function km(a,b){                         // straight-line (haversine) distance in km
+  const r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;
+  const h=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;
+  return 12742*Math.asin(Math.sqrt(h));
+}
+function fmtKm(k){
+  if(k<1)return Math.max(10,Math.round(k*100)*10)+' m';
+  if(k<10)return k.toFixed(1)+' km';
+  return Math.round(k).toLocaleString('en-ZA')+' km';
+}
+const meData=()=>({type:'FeatureCollection',features:me?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[me.lon,me.lat]}}]:[]});
+function nearest(){
+  return STORES.filter(s=>!hidden.has(s[0])).map(s=>{const p=feat(s).properties;p.km=km(me,p);return p}).sort((a,b)=>a.km-b.km);
+}
+function pad(){                           // keep fitted points clear of the floating UI
+  if(!mobile())return{top:120,bottom:120,left:document.querySelector('.bottom').getBoundingClientRect().right+64,right:120};
+  const t=document.querySelector('.top').getBoundingClientRect().bottom+24;
+  let b=innerHeight-document.querySelector('.bottom').getBoundingClientRect().top+24;
+  if(innerHeight-t-b<120)b=Math.max(24,innerHeight-t-120);
+  return{top:t,bottom:b,left:40,right:40};
+}
+function focus(c){
+  const p=pad();
+  map.easeTo({center:c,duration:500,offset:[(p.left-p.right)/2,(p.top-p.bottom)/2]});
+}
+function nearMsg(title,sub,retry){
+  $('ntitle').textContent=title;$('nsub').textContent=sub;
+  $('nmsg').hidden=!retry;$('nlist').innerHTML='';
+}
+function renderNear(){
+  const all=nearest(),list=all.slice(0,CONFIG.nearCount),ol=$('nlist');
+  $('nmsg').hidden=true;$('ntitle').textContent='Stores near you';
+  if(!list.length){nearMsg('No stores to show','Every brand is filtered out. Turn a brand back on to see stores near you.');return}
+  const in10=all.filter(p=>p.km<=10).length;
+  $('nsub').textContent=in10?(in10+(in10>1?' stores':' store')+' within 10 km · closest first'):('Closest is '+fmtKm(list[0].km)+' away');
+  ol.innerHTML='';
+  list.forEach(p=>{
+    const li=document.createElement('li'),b=document.createElement('button');
+    b.className='nrow';b.type='button';
+    b.innerHTML='<span class="nt"><span class="label"></span><b></b></span><span class="nk"></span><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+    b.querySelector('.label').textContent=p.brand;b.querySelector('b').textContent=p.store;b.querySelector('.nk').textContent=fmtKm(p.km);
+    b.onclick=()=>{openDetail(p);focus([p.lon,p.lat])};
+    li.append(b);ol.append(li);
+  });
+}
+function fitNear(){
+  const list=nearest(),pts=[[me.lon,me.lat]];
+  // show you plus the closest few; if the closest is far away, just you and that one
+  list.slice(0,3).forEach((p,i)=>{if(i===0||p.km<=Math.max(25,list[0].km*2))pts.push([p.lon,p.lat])});
+  const b=pts.reduce((bb,c)=>bb.extend(c),new maplibregl.LngLatBounds(pts[0],pts[0]));
+  map.fitBounds(b,{padding:pad(),maxZoom:14,duration:900});
+}
+function setMe(){
+  if(!map.getSource('me')){map.once('load',setMe);return}
+  map.getSource('me').setData(meData());
+  if(sel)openDetail(sel);                 // refresh distance on an open store
+}
+const locBtn=$('loc');
+function locate(){
+  mode='near';closeDetail();
+  if(!navigator.geolocation){nearMsg('Location unavailable','This browser can\'t share your location.');return}
+  if(!me)nearMsg('Finding you…','Allow location access when your browser asks.');
+  locBtn.setAttribute('aria-busy','true');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    locBtn.removeAttribute('aria-busy');locBtn.setAttribute('aria-pressed','true');
+    me={lat:pos.coords.latitude,lon:pos.coords.longitude};
+    setMe();
+    if(mode==='near'){renderNear();showSheet(sel?'detail':'near')}
+    if(window.__ready)fitNear();else map.once('load',fitNear);
+  },err=>{
+    locBtn.removeAttribute('aria-busy');
+    if(me)return;                         // keep the last known position
+    if(err.code===1)nearMsg('Location is off','Allow location for this site in your browser settings, then try again.',true);
+    else nearMsg('Couldn\'t find you','Your location didn\'t come through. Check your signal and try again.',true);
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
+locBtn.onclick=locate;$('nearcta').onclick=locate;$('nretry').onclick=locate;
+$('nclose').onclick=()=>{mode='summary';showSheet('summary')};
 apply();
 </script>
 </body>
