@@ -431,8 +431,8 @@ const persist=()=>{localStorage.setItem('suppo-saved',JSON.stringify(store_));sa
 
 /* ---------- logos ---------- */
 function logoEl(brand,cls='logo'){
-  const i=INFO[brand];if(!i||!i.logo)return null;
-  const im=new Image();im.className=cls;im.alt='';im.src=i.logo;im.onerror=()=>im.remove();return im;
+  const i=INFO[brand],src=i&&(i.icon||(i.logoSquare&&i.logo));if(!src)return null;
+  const im=new Image();im.className=cls;im.alt='';im.src=src;im.onerror=()=>im.remove();return im;
 }
 
 /* ---------- opening hours (one set per brand, South African time) ---------- */
@@ -541,7 +541,7 @@ function openDetail(s){
     dh.append(h('span','od'),b,h('span',null,st.more?'· '+st.more:''),svg(ICON.chev));
     wk.innerHTML='';const hrs=INFO[s.brand].hours,{d}=nowSA();
     DAYS.forEach((k,i)=>{const sl=hrs[k];const a=h('span',i===d?'today':'',DAYN[i]),v=h('span',i===d?'today':'',sl===undefined?'–':sl.length?sl.map(x=>x.join('–')).join(', '):'Closed');wk.append(a,v)});
-    wk.append(h('span','src','Brand trading hours from '+host(INFO[s.brand].site||'')+'. Mall stores may differ on public holidays.'));
+    wk.append(h('span','src','Brand trading hours from '+host(INFO[s.brand].hoursPage||INFO[s.brand].site||'')+'. Mall stores may differ on public holidays.'));
   }else dh.hidden=true;
   // contacts
   const con=$('dcon');con.innerHTML='';const I=INFO[s.brand]||{};

@@ -119,6 +119,37 @@ function logoCandidates(html, base) {
     for (const [tag] of html.matchAll(re)) { const u = (tag.match(/href=["']([^"']+)/i) || [])[1]; if (u) out.push(new URL(u, base + '/').href); }
   return [...new Set(out)];
 }
+// Square brand icons (apple-touch-icon, large favicons): readable at the small sizes the app shows
+function iconCandidates(html, base) {
+  const out = [];
+  for (const [tag] of html.matchAll(/<link[^>]+rel=["'][^"']*(?:apple-touch-icon|icon)[^"']*["'][^>]*>/gi)) {
+    const u = (tag.match(/href=["']([^"']+)/i) || [])[1]; if (!u || u.startsWith('data:')) continue;
+    const size = parseInt((tag.match(/sizes=["'](\d+)/i) || [])[1] || (/apple-touch/i.test(tag) ? 180 : 0));
+    out.push({ u: new URL(u.replace(/&amp;/g, '&'), base + '/').href, size });
+  }
+  out.push({ u: base + '/apple-touch-icon.png', size: 180 });
+  return out.sort((a, b) => b.size - a.size).map(c => c.u).filter((u, i, a) => a.indexOf(u) === i);
+}
+// width x height of a PNG / JPEG / WebP / GIF, or null
+function imageSize(b) {
+  if (b[0] === 0x89 && b[1] === 0x50) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b[0] === 0x47 && b[1] === 0x49) return [b.readUInt16LE(6), b.readUInt16LE(8)];
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+    const k = b.toString('ascii', 12, 16);
+    if (k === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (k === 'VP8L') { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
+    if (k === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  }
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i < b.length - 9;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1], len = b.readUInt16BE(i + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+      i += 2 + len;
+    }
+  }
+  return null;
+}
 const phones = text => [...new Set([...text.matchAll(/(?:\+27|\b0)\s?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}\b/g).map(m => m[0].replace(/[^\d+]/g, '').replace(/^0/, '+27'))])];
 
 /* ---------- run ---------- */
@@ -132,7 +163,7 @@ const result = { updated: new Date().toISOString(), brands: {} };
 for (const [name, sites] of Object.entries(sources)) {
   if (name.startsWith('_')) continue;
   log(`\n▸ ${name}`);
-  const info = { site: null, logo: null, phone: null, whatsapp: null, hours: null, hoursText: null, hoursPage: null };
+  const info = { site: null, icon: null, logo: null, phone: null, whatsapp: null, hours: null, hoursText: null, hoursPage: null };
   for (const cand of sites) {
     const home = await get(cand, { timeout: 25000 });
     if (!home.ok || typeof home.body !== 'string') { log(`    ${cand}: ${home.status || home.error}`); continue; }
@@ -172,6 +203,21 @@ for (const [name, sites] of Object.entries(sources)) {
       const file = `${slug(name)}.${ext}`;
       await writeFile(path.join(LOGOS, file), r.body);
       info.logo = `${path.basename(LOGOS) === 'logos' ? 'assets/logos' : LOGOS}/${file}`; info.logoSource = u;
+      { const wh = imageSize(r.body); info.logoSquare = !!wh && Math.max(...wh) / Math.min(...wh) <= 1.25; }
+      break;
+    }
+    // icon: the largest square-ish image of at least 64 px
+    for (const u of iconCandidates(home.body, base)) {
+      if (!rb.allowed(new URL(u).pathname)) continue;
+      const r = await get(u, { binary: true, timeout: 20000 });
+      if (!r.ok || !/image\/(png|jpe?g|webp|gif)/.test(r.type) || r.body.length > 400000) continue;
+      const wh = imageSize(r.body);
+      if (!wh || Math.min(...wh) < 64 || Math.max(...wh) / Math.min(...wh) > 1.25) continue;
+      const ext = /png/.test(r.type) ? 'png' : /webp/.test(r.type) ? 'webp' : /gif/.test(r.type) ? 'gif' : 'jpg';
+      const file = `${slug(name)}-icon.${ext}`;
+      await writeFile(path.join(LOGOS, file), r.body);
+      info.icon = `${path.basename(LOGOS) === 'logos' ? 'assets/logos' : LOGOS}/${file}`; info.iconSource = u;
+      log(`    icon ${wh.join('x')} from ${u}`);
       break;
     }
     break;
@@ -183,7 +229,7 @@ for (const [name, sites] of Object.entries(sources)) {
   if (fallbacks[name]?.hours && merged.hours === fallbacks[name].hours) merged.hoursPage = fallbacks[name].hoursPage;
   Object.assign(merged, overrides[name] || {});
   result.brands[name] = merged;
-  log(`    site ${merged.site || '–'} | phone ${merged.phone || '–'} | whatsapp ${merged.whatsapp || '–'} | logo ${merged.logo || '–'}`);
+  log(`    site ${merged.site || '–'} | icon ${merged.icon || '–'} | phone ${merged.phone || '–'} | whatsapp ${merged.whatsapp || '–'} | logo ${merged.logo || '–'}`);
   log(`    hours ${merged.hours ? JSON.stringify(merged.hours) : '–'}${merged.hoursPage ? ' from ' + merged.hoursPage : ''}`);
   (merged.hoursText || []).forEach(t => log('      » ' + t));
 }

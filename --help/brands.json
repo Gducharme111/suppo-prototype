@@ -1,0 +1,267 @@
+{
+ "updated": "2026-12-06T11:08:06.309Z",
+ "brands": {
+  "Muscle Medz": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": null,
+   "whatsapp": null,
+   "hours": null,
+   "hoursText": null,
+   "hoursPage": null
+  },
+  "Xtreme Nutrition": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": null,
+   "whatsapp": null,
+   "hours": null,
+   "hoursText": null,
+   "hoursPage": null
+  },
+  "Doorman Nutrition": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": null,
+   "whatsapp": null,
+   "hours": {
+    "mon": [
+     [
+      "09:30",
+      "18:00"
+     ]
+    ],
+    "tue": [
+     [
+      "09:30",
+      "18:00"
+     ]
+    ],
+    "wed": [
+     [
+      "09:30",
+      "18:00"
+     ]
+    ],
+    "thu": [
+     [
+      "09:30",
+      "18:00"
+     ]
+    ],
+    "fri": [
+     [
+      "09:30",
+      "18:00"
+     ]
+    ],
+    "sat": [
+     [
+      "09:30",
+      "16:30"
+     ]
+    ],
+    "sun": [
+     [
+      "09:30",
+      "16:00"
+     ]
+    ]
+   },
+   "hoursText": null,
+   "hoursPage": "https://doormannutrition.co.za/contact-us/"
+  },
+  "Muscle Mecca": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": null,
+   "whatsapp": null,
+   "hours": null,
+   "hoursText": null,
+   "hoursPage": null
+  },
+  "Psycho Skull": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": null,
+   "whatsapp": null,
+   "hours": null,
+   "hoursText": null,
+   "hoursPage": null
+  },
+  "Supplement World": {
+   "site": "https://supplementworld.co.za",
+   "icon": null,
+   "logo": null,
+   "phone": "+27870126170",
+   "whatsapp": null,
+   "hours": {
+    "mon": [
+     [
+      "08:00",
+      "16:00"
+     ]
+    ],
+    "tue": [
+     [
+      "08:00",
+      "16:00"
+     ]
+    ],
+    "wed": [
+     [
+      "08:00",
+      "16:00"
+     ]
+    ],
+    "thu": [
+     [
+      "08:00",
+      "16:00"
+     ]
+    ],
+    "fri": [
+     [
+      "08:00",
+      "16:00"
+     ]
+    ],
+    "sat": [],
+    "sun": []
+   },
+   "hoursText": null,
+   "hoursPage": "https://www.supplementworld.co.za/contacts"
+  },
+  "Nutrition Rage": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": null,
+   "whatsapp": null,
+   "hours": null,
+   "hoursText": null,
+   "hoursPage": null
+  },
+  "Fitness Empire": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": null,
+   "whatsapp": null,
+   "hours": null,
+   "hoursText": null,
+   "hoursPage": null
+  },
+  "HealthTwin": {
+   "site": "https://www.healthtwin.co.za",
+   "icon": null,
+   "logo": null,
+   "phone": "+27674189884",
+   "whatsapp": null,
+   "hours": {
+    "mon": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "tue": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "wed": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "thu": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "fri": [
+     [
+      "09:00",
+      "18:00"
+     ]
+    ],
+    "sat": [
+     [
+      "08:30",
+      "16:00"
+     ]
+    ],
+    "sun": [
+     [
+      "09:00",
+      "14:00"
+     ]
+    ]
+   },
+   "hoursText": null,
+   "hoursPage": "https://www.healthtwin.co.za/pages/visit-our-store"
+  },
+  "PNS": {
+   "site": null,
+   "icon": null,
+   "logo": null,
+   "phone": "+27744989261",
+   "whatsapp": null,
+   "hours": {
+    "mon": [
+     [
+      "09:00",
+      "19:00"
+     ]
+    ],
+    "tue": [
+     [
+      "09:00",
+      "19:00"
+     ]
+    ],
+    "wed": [
+     [
+      "09:00",
+      "19:00"
+     ]
+    ],
+    "thu": [
+     [
+      "09:00",
+      "19:00"
+     ]
+    ],
+    "fri": [
+     [
+      "09:00",
+      "19:00"
+     ]
+    ],
+    "sat": [
+     [
+      "09:00",
+      "19:00"
+     ]
+    ],
+    "sun": [
+     [
+      "09:00",
+      "17:00"
+     ]
+    ]
+   },
+   "hoursText": null,
+   "hoursPage": "https://blueroutemall.co.za/stores/store-list/pns/"
+  }
+ }
+}
