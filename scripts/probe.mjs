@@ -2,7 +2,7 @@
 // Usage: node probe.mjs "URL|regex" ...   → up to 3 windows around regex matches inside <body>
 const UA = 'SuppoCatalogBot/0.1 (store finder; reads public product listings once a day)';
 for (const arg of process.argv.slice(2)) {
-  const [u, pat = 'R\\s?\\d'] = arg.split('|');
+  const i = arg.indexOf('|'), u = i < 0 ? arg : arg.slice(0, i), pat = i < 0 ? 'R\\s?\\d' : arg.slice(i + 1);
   try {
     const r = await fetch(u, { headers: { 'user-agent': UA } });
     const t = await r.text();

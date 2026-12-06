@@ -81,6 +81,6 @@ jobs:
           node scripts/probe.mjs
           'https://supplementworld.co.za/all-products|href="https://supplementworld.co.za/product/|href="/product/'
           'https://supplementworld.co.za/product/egg-protein|R\d+[.,]\d\d'
-          'https://musclemedz.co.za/Pages/Shop.asp|R\s?\d+[.,]\d\d|Product|\.asp\?'
+          'https://musclemedz.co.za/Pages/Shop.asp|R\s?\d+[.,]\d\d|ProductID|ProdID|\.asp\?[A-Za-z]'
           'https://doormannutrition.co.za/shop.html|product'
           'https://doormannutrition.co.za/js/app-descriptions.js|product\.html|href|location'
