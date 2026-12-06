@@ -203,7 +203,7 @@ for (const [name, sites] of Object.entries(sources)) {
       const file = `${slug(name)}.${ext}`;
       await writeFile(path.join(LOGOS, file), r.body);
       info.logo = `${path.basename(LOGOS) === 'logos' ? 'assets/logos' : LOGOS}/${file}`; info.logoSource = u;
-      { const wh = imageSize(r.body); info.logoSquare = !!wh && Math.max(...wh) / Math.min(...wh) <= 1.25; }
+      { const wh = imageSize(r.body); info.logoSquare = !!wh && Math.max(...wh) / Math.min(...wh) <= 1.6; }
       break;
     }
     // icon: the largest square-ish image of at least 64 px
