@@ -22,6 +22,7 @@ const km = (a, b) => {
   return 12742 * Math.asin(Math.sqrt(h));
 };
 const round = n => Math.round(n * 1e6) / 1e6;
+const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const esc = s => s.replace(/[\\"]/g, '\\$&');
 
 // Overpass: shops/amenities whose name matches the brand, around the pin
@@ -33,7 +34,7 @@ async function osmBrand(store, radiusKm) {
     const r = await get(`${host}?data=${encodeURIComponent(q)}`, { json: true, timeout: 40000 });
     if (r.ok && Array.isArray(r.body?.elements)) {
       return r.body.elements.map(e => ({ lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, name: e.tags?.name, kind: 'osm-shop' }))
-        .filter(e => e.lat != null);
+        .filter(e => e.lat != null && squash(e.name).includes(squash(store.brand)));
     }
     await sleep(2000);
   }
@@ -49,12 +50,20 @@ async function nominatim(q) {
   return r.ok && Array.isArray(r.body) ? r.body : [];
 }
 const MALL_RE = /([A-Z][\w'’&.-]*(?:\s+[A-Z][\w'’&.-]*)*\s+(?:Mall|Shopping Centre|Shopping Center|Centre|Center|Square|Plaza|Corner|Crossing|Junction|Lifestyle Centre|Village|Galleria|Pavilion|Grove|Walk|Park))/;
-function nomPrecision(hit) {
-  const cls = hit.category || hit.class, type = hit.type;
-  if (cls === 'shop' && type === 'mall') return 0;
-  if (cls === 'building' || cls === 'shop' || cls === 'amenity' || (cls === 'place' && type === 'house')) return hit.address?.house_number || cls !== 'place' ? 0 : 1;
+// How precise a Nominatim hit is for this store, or null if it isn't the place we asked for.
+//   the named mall itself, the brand's own shop, or a numbered street address → exact (0)
+//   the street → 1;  anything else (another shop that happens to be in the mall, a suburb) → ignored / 2
+const words = t => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(mall|shopping|centre|center|the|and|nutrition|supplements?|fitness|health|sports?|world|shop|store)$/.test(w));
+function nomPrecision(hit, store, mall) {
+  const cls = hit.category || hit.class, type = hit.type, name = hit.name || hit.display_name?.split(',')[0] || '';
+  const nw = words(name);
+  if (mall && (type === 'mall' || cls === 'building' || type === 'retail') && words(mall).length && words(mall).every(w => nw.includes(w))) return 0;
+  const bw = words(store.brand);
+  if (bw.length && bw.every(w => nw.includes(w)) && (cls === 'shop' || cls === 'amenity')) return 0;
+  if (hit.address?.house_number && (cls === 'building' || cls === 'place')) return 0;
   if (cls === 'highway') return 1;
-  return 2;
+  if (cls === 'place' || cls === 'boundary') return 2;
+  return null;
 }
 
 let changed = 0;
@@ -79,8 +88,8 @@ for (const s of stores) {
     const queries = [mall && `${mall}, ${town}`, s.address.replace(/^(shop|unit)\s+[\w-]+,?\s*/i, '').replace(/\(.*?\)/g, '')].filter(Boolean);
     for (const q of queries) {
       for (const h of await nominatim(q)) {
-        const c = { lat: +h.lat, lon: +h.lon }, d = km(here, c), p = nomPrecision(h);
-        if (d <= lim && p < s.precision && (!best || p < best.precision || (p === best.precision && d < best.d)))
+        const c = { lat: +h.lat, lon: +h.lon }, d = km(here, c), p = nomPrecision(h, s, mall);
+        if (p != null && d <= lim && p < s.precision && (!best || p < best.precision || (p === best.precision && d < best.d)))
           best = { ...c, d, precision: p, how: `${h.category || h.class}/${h.type} "${(h.display_name || '').split(',').slice(0, 2).join(',')}"` };
       }
       if (best?.precision === 0) break;
