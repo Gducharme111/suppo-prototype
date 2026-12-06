@@ -156,6 +156,33 @@ async function magento(base, rb) {
   return null;
 }
 
+/* ---------- Plain JS data file (e.g. Doorman: js/products.js with DNC.products = [...]) ---------- */
+// Read as text and converted to JSON; the site's code is never executed.
+async function jsData(base, rb) {
+  const home = await get(base + '/shop.html'); const page = home.ok ? home.body : '';
+  const files = [...String(page).matchAll(/<script[^>]+src=["']([^"']*products?[^"']*\.js[^"']*)/gi)].map(m => new URL(m[1], base + '/').href);
+  for (const f of files) {
+    if (!rb.allowed(new URL(f).pathname)) continue;
+    const r = await get(f); if (!r.ok) continue;
+    const m = r.body.match(/products\s*=\s*(\[[\s\S]*?\])\s*;/); if (!m) continue;
+    const asset = (r.body.match(/ASSET\s*=\s*["']([^"']+)/) || [])[1] || '';
+    let arr;
+    try {
+      arr = JSON.parse(m[1]
+        .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')      // bare keys → "keys"
+        .replace(/,\s*([}\]])/g, '$1'));                              // trailing commas
+    } catch (e) { log(`    ${f}: could not parse product data (${e.message})`); continue; }
+    const out = arr.filter(p => p && p.name && num(p.price)).map(p => ({
+      name: clean(p.name), brand: clean(p.brand), cat: pickCat([p.category]), price: num(p.price), max: num(p.price),
+      was: num(p.was || p.regular_price || p.compare_at), stock: p.inStock !== false && p.stock !== 0 && p.available !== false,
+      url: `${base}/shop.html#${encodeURIComponent(p.id || '')}`,
+      img: p.image ? new URL(asset + p.image, base + '/').href : null,
+    }));
+    if (out.length) return { platform: 'site data file', products: out };
+  }
+  return null;
+}
+
 /* ---------- Fallback: sitemap + schema.org Product on each page ---------- */
 async function sitemapUrls(base, rb) {
   const seen = new Set(), urls = new Set();
@@ -240,7 +267,7 @@ async function brand(name, candidates) {
     if (!home.ok) { tried.push(`${cand}: ${home.status || home.error}`); continue; }
     const base = new URL(home.url).origin;                // follow redirects (www, .com, etc.)
     const rb = await robots(base);
-    for (const fn of [shopify, woo, magento, pages]) {
+    for (const fn of [shopify, woo, magento, jsData, pages]) {
       const res = await fn(base, rb).catch(e => { tried.push(`${base} ${fn.name}: ${e.message}`); return null; });
       if (res?.products.length) return { ...res, source: base, tried };
     }
