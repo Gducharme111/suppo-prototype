@@ -79,8 +79,9 @@ jobs:
         if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
         run: >
           node scripts/probe.mjs
-          'https://supplementworld.co.za/all-products|href="https://supplementworld.co.za/product/|href="/product/'
-          'https://supplementworld.co.za/product/egg-protein|R\d+[.,]\d\d'
-          'https://musclemedz.co.za/Pages/Shop.asp|R\s?\d+[.,]\d\d|ProductID|ProdID|\.asp\?[A-Za-z]'
-          'https://doormannutrition.co.za/shop.html|product'
-          'https://doormannutrition.co.za/js/app-descriptions.js|product\.html|href|location'
+          'https://supplementworld.co.za/all-products|egg-protein|itemprop|data-price|product-price'
+          'https://supplementworld.co.za/product/egg-protein|itemprop|data-price|product-price|"price"|regular-price|og:price'
+          'https://musclemedz.co.za/Pages/Shop.asp?PID=605057|R\s?\d|ld\+json|price'
+          'https://musclemedz.co.za/Pages/Shop.asp|page=|Page=|pagination|numberOfItems'
+          'https://doormannutrition.co.za/api/products|.'
+          'https://doormannutrition.co.za/js/app-descriptions.js|/products|stock|product\.html'
