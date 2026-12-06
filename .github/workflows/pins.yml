@@ -17,7 +17,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: writes-to-main
+  group: pins
   cancel-in-progress: false
 
 jobs:

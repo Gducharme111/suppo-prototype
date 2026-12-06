@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Suppo — Find every legit supplement store in South Africa</title>
+<meta name="description" content="Every approved supplement store in South Africa on one map, with live prices from each store.">
 <meta name="theme-color" content="#EFEDE8">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Suppo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -29,7 +34,7 @@
   --fill:#F3F1ED;           /* quiet chip / secondary button fill */
   --hairline:rgba(20,20,26,.10);
   --accent:#013D9F;         /* logo cobalt                      */
-  --accent-2:#1753B5;       /* tonal partner, primary button only */
+  --accent-2:#1753B5;       /* tonal partner                    */
   --accent-soft:rgba(1,61,159,.08);
   --tab:#14141A;
   --r-pill:999px;--r-sheet:24px;--r-btn:16px;
@@ -40,10 +45,13 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+a{color:inherit}
 #map{position:fixed;inset:0}
 .maplibregl-canvas{outline:none}
 .label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);line-height:16px}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+.logo{width:20px;height:20px;flex:none;border-radius:6px;object-fit:contain;background:#fff;border:1px solid var(--hairline)}
 
 /* ---------- top: pill + chips ---------- */
 .top{position:fixed;z-index:6;top:max(var(--s2),env(safe-area-inset-top));left:var(--s2);width:calc(var(--col) - 32px);display:flex;flex-direction:column;gap:var(--s1);animation:rise .6s ease both}
@@ -53,22 +61,26 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .titles{flex:1;min-width:0}
 .wordmark{font-weight:700;font-size:20px;line-height:24px;letter-spacing:-.045em}
 .tagline{font-size:12px;line-height:16px;color:var(--ink-2);letter-spacing:-.005em}
-.iconbtn{position:relative;width:48px;height:48px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:background .15s}
+.iconbtn{position:relative;width:48px;height:48px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:background .15s;flex:none}
 .iconbtn[aria-pressed=true]{background:var(--ink);color:#fff}
 .iconbtn .badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#fff;font-size:10px;font-weight:600;line-height:16px;text-align:center;display:none}
 .iconbtn.has .badge{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;transition:opacity .2s}
 .chips.closed{display:none}
-.chip{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);background:var(--card);box-shadow:0 1px 2px rgba(20,20,26,.06),0 4px 14px -6px rgba(20,20,26,.2);font-size:12.5px;font-weight:500;letter-spacing:-.01em;color:var(--ink);transition:background .15s,color .15s,opacity .15s}
+.chip{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);background:var(--card);box-shadow:0 1px 2px rgba(20,20,26,.06),0 4px 14px -6px rgba(20,20,26,.2);font-size:12.5px;font-weight:500;letter-spacing:-.01em;color:var(--ink);transition:background .15s,color .15s,opacity .15s;white-space:nowrap}
 .chip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.chip .logo{width:18px;height:18px;border-radius:5px;margin-left:-6px}
 .chip.off{background:rgba(255,255,255,.72);color:var(--ink-3);box-shadow:none;border:1px solid var(--hairline)}
 .chip.off .dot{background:transparent;border:1px solid var(--ink-3)}
+.chip.off .logo{opacity:.4;filter:grayscale(1)}
 .chip.all{background:var(--ink);color:#fff}
 .chip.all.part{background:var(--card);color:var(--ink)}
-.chip.soon{background:transparent;box-shadow:none;border:1px dashed rgba(20,20,26,.22);color:var(--ink-2);cursor:default}
-.chip.soon small{font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.chip.f{background:transparent;box-shadow:none;border:1px solid rgba(20,20,26,.22);color:var(--ink)}
+.chip.f svg{width:14px;height:14px}
+.chip.f.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chipsep{width:1px;height:20px;align-self:center;background:var(--hairline);margin:0 2px}
 
-/* ---------- bottom: locate + sheet + tab bar ---------- */
+/* ---------- bottom: locate + sheets + tab bar ---------- */
 .bottom{position:fixed;z-index:6;left:var(--s2);bottom:max(var(--s2),env(safe-area-inset-bottom));width:calc(var(--col) - 32px);display:flex;flex-direction:column;gap:12px;pointer-events:none}
 .bottom>*{pointer-events:auto}
 .locrow{display:flex;justify-content:flex-end}
@@ -76,68 +88,137 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .loc[aria-pressed=true]{background:var(--accent);color:#fff}
 .loc[aria-busy=true] svg{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.3}}
-
-/* ---------- stores near me ---------- */
-.cta{width:100%;height:48px;margin-top:var(--s2);border-radius:var(--r-btn);border:1px solid rgba(20,20,26,.18);display:flex;align-items:center;justify-content:center;gap:var(--s1);font-size:14px;font-weight:600;letter-spacing:-.015em;color:var(--ink);transition:transform .12s}
-.cta:active{transform:scale(.98)}
-.cta svg{color:var(--accent);width:18px;height:18px}
-.nlist{list-style:none;margin-top:12px;max-height:min(34vh,288px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-.nlist::-webkit-scrollbar{display:none}
-.nlist li+li{border-top:1px solid var(--hairline)}
-.nrow{width:100%;display:flex;align-items:center;gap:var(--s2);padding:12px 0;text-align:left}
-.nrow .nt{flex:1;min-width:0}
-.nrow .label{color:var(--accent)}
-.nrow b{display:block;font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nrow .nk{flex:none;font-size:14px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;color:var(--ink)}
-.nrow svg{width:16px;height:16px;color:var(--ink-3)}
-.nmsg .btn{margin-top:var(--s2);height:48px;width:100%;flex:none}
-/* ---------- store catalogue ---------- */
-.back{display:inline-flex;align-items:center;gap:4px;height:32px;margin-left:-8px;padding:0 8px;border-radius:var(--r-pill);font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:-.01em}
-.back svg{width:16px;height:16px}
-.search{display:flex;align-items:center;gap:var(--s1);height:44px;margin-top:12px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--ink-3)}
-.search svg{width:18px;height:18px}
-.search input{flex:1;min-width:0;height:100%;border:0;background:none;font:inherit;font-size:15px;letter-spacing:-.01em;color:var(--ink);outline:none}
-.search input::placeholder{color:var(--ink-3)}
-.plist{list-style:none;margin-top:var(--s1);max-height:max(150px,calc(100vh - 480px));max-height:max(150px,calc(100dvh - 480px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-.plist::-webkit-scrollbar{display:none}
-.plist li+li{border-top:1px solid var(--hairline)}
-.prow{display:flex;align-items:center;gap:12px;padding:10px 0;text-decoration:none;color:inherit}
-.prow .pi{width:44px;height:44px;flex:none;border-radius:8px;background:#fff;border:1px solid var(--hairline);overflow:hidden}
-.prow .pi img{width:100%;height:100%;object-fit:contain;display:block}
-.prow .pt{flex:1;min-width:0}
-.prow b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:18px;font-weight:500;letter-spacing:-.015em}
-.prow small{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prow .pp{flex:none;text-align:right;font-size:14px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.prow .pp s{display:block;font-size:11.5px;font-weight:500;color:var(--ink-3)}
-.prow .pp em{display:block;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.prow .pp i{font-style:normal;font-size:11px;font-weight:500;color:var(--ink-3);margin-right:2px}
-.prow.out b,.prow.out .pp{color:var(--ink-3)}
-.pnote{margin-top:var(--s1);padding-top:12px;border-top:1px solid var(--hairline);font-size:12px;line-height:16px;color:var(--ink-3);letter-spacing:-.005em}
-.pmore{padding:12px 0;font-size:12.5px;color:var(--ink-3);text-align:center}
-.browsing .chips,.browsing .locrow{display:none}                 /* give the product list room */
-.dist{margin-left:var(--s1);font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:-.01em;font-variant-numeric:tabular-nums;vertical-align:middle}
 .sheet{position:relative;background:var(--card);border-radius:var(--r-sheet);box-shadow:var(--shadow);padding:var(--s2) var(--s3) var(--s3)}
 .grab{width:40px;height:4px;border-radius:2px;background:rgba(20,20,26,.14);margin:0 auto var(--s2)}
 .sheet h2{font-weight:700;font-size:28px;line-height:32px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .sheet h2.store{font-size:24px;line-height:28px;letter-spacing:-.04em;margin-top:12px}
 .sheet .sub{margin-top:var(--s1);font-size:14px;line-height:20px;color:var(--ink-2);letter-spacing:-.01em}
 .sheet .addr{margin-top:6px;font-size:14px;line-height:20px;color:var(--ink-2);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tagchip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.tagline2{display:flex;align-items:center;gap:var(--s1);padding-right:80px}
+.tagchip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .tagchip i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tagline2 .logo{width:24px;height:24px}
 .soonrow{margin-top:var(--s2);padding-top:12px;border-top:1px solid var(--hairline);display:flex;align-items:flex-start;gap:var(--s2)}
 .soonrow .label{flex:none;padding-top:2px;color:var(--ink-2)}
 .soonrow p{font-size:12.5px;line-height:20px;color:var(--ink-2);letter-spacing:-.005em}
 .btns{display:flex;gap:12px;margin-top:var(--s3)}
-.btn{flex:1;height:56px;border-radius:var(--r-btn);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;letter-spacing:-.015em;text-decoration:none;transition:transform .12s}
+.btn{flex:1;height:56px;border-radius:var(--r-btn);display:flex;align-items:center;justify-content:center;gap:var(--s1);font-size:15px;font-weight:600;letter-spacing:-.015em;text-decoration:none;transition:transform .12s}
 .btn:active{transform:scale(.98)}
 .btn.sec{background:var(--card);color:var(--ink);border:1px solid rgba(20,20,26,.18)}
-.btn.pri{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff}
-.sheet .close{position:absolute;top:var(--s2);right:var(--s2);width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--ink-2)}
-.sheet .close svg{width:16px;height:16px}
-[hidden]{display:none!important}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.sm{height:40px;flex:none;padding:0 16px;font-size:13.5px;border-radius:12px}
+.sheet .close,.sheet .save{position:absolute;top:var(--s2);right:var(--s2);width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--ink-2)}
+.sheet .close svg,.sheet .save svg{width:16px;height:16px}
+.sheet .save{right:56px}
+.save[aria-pressed=true]{background:var(--accent);color:#fff}
+.save[aria-pressed=true] svg{fill:currentColor}
 .tabs{display:flex;gap:4px;padding:6px;background:var(--tab);border-radius:var(--r-pill);box-shadow:var(--shadow)}
-.tab{flex:1;height:44px;border-radius:var(--r-pill);font-size:14px;font-weight:600;letter-spacing:-.01em;color:rgba(255,255,255,.72);cursor:default}
+.tab{flex:1;height:44px;border-radius:var(--r-pill);font-size:14px;font-weight:600;letter-spacing:-.01em;color:rgba(255,255,255,.72);transition:background .15s,color .15s}
 .tab.on{background:#fff;color:var(--ink)}
+.tab[aria-disabled=true]{cursor:default;opacity:.55}
+.tab .n{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:10.5px;line-height:18px;vertical-align:1px}
+
+/* location ask card */
+.ask{display:flex;gap:12px;align-items:flex-start;margin:0 0 var(--s2);padding:12px;border-radius:16px;background:var(--accent-soft)}
+.ask svg{color:var(--accent);margin-top:2px}
+.ask b{display:block;font-size:14px;line-height:20px;letter-spacing:-.015em}
+.ask p{font-size:12.5px;line-height:18px;color:var(--ink-2);margin-top:2px}
+.ask .row{display:flex;gap:var(--s1);margin-top:10px}
+.ask .row button{height:32px;padding:0 12px;border-radius:var(--r-pill);font-size:12.5px;font-weight:600}
+.ask .yes{background:var(--accent);color:#fff}
+.ask .no{color:var(--ink-2)}
+
+/* lists: near, saved, search */
+.cta{width:100%;height:48px;margin-top:var(--s2);border-radius:var(--r-btn);border:1px solid rgba(20,20,26,.18);display:flex;align-items:center;justify-content:center;gap:var(--s1);font-size:14px;font-weight:600;letter-spacing:-.015em;color:var(--ink);transition:transform .12s}
+.cta:active{transform:scale(.98)}
+.cta svg{color:var(--accent);width:18px;height:18px}
+.ctas{display:flex;gap:var(--s1)}
+.ctas .cta{flex:1}
+.list{list-style:none;margin-top:12px;max-height:min(34vh,288px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.list::-webkit-scrollbar{display:none}
+.list li+li{border-top:1px solid var(--hairline)}
+.nrow{width:100%;display:flex;align-items:center;gap:12px;padding:12px 0;text-align:left}
+.nrow .nt{flex:1;min-width:0}
+.nrow .label{color:var(--accent)}
+.nrow b{display:block;font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow small{display:block;font-size:12px;line-height:16px;color:var(--ink-3)}
+.nrow .nk{flex:none;font-size:14px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.nrow .nk small{font-weight:500}
+.nrow>svg{width:16px;height:16px;color:var(--ink-3)}
+.nmsg .btn{margin-top:var(--s2);height:48px;width:100%;flex:none}
+.empty{padding:var(--s2) 0;font-size:13.5px;line-height:20px;color:var(--ink-2)}
+.sec-h{margin-top:var(--s2)}
+
+/* store details: hours + contacts */
+.dist{font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hours{margin-top:12px;display:flex;align-items:center;gap:var(--s1);font-size:13.5px;line-height:20px;color:var(--ink-2);letter-spacing:-.01em;text-align:left}
+.hours svg{width:16px;height:16px;color:var(--ink-3)}
+.hours b{font-weight:600;color:var(--ink)}
+.hours .od{width:7px;height:7px;border-radius:50%;background:var(--ink-3);flex:none}
+.hours.open .od{background:var(--accent)}
+.hours.open b{color:var(--accent)}
+.week{margin-top:var(--s1);display:grid;grid-template-columns:48px 1fr;gap:2px 12px;font-size:12.5px;line-height:18px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.week .today{color:var(--ink);font-weight:600}
+.week .src{grid-column:1/-1;margin-top:4px;font-size:11px;color:var(--ink-3)}
+.contacts{display:flex;gap:var(--s1);margin-top:12px;flex-wrap:wrap}
+.contacts a,.contacts button{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);background:var(--fill);font-size:12.5px;font-weight:500;text-decoration:none;color:var(--ink)}
+.contacts svg{width:15px;height:15px}
+
+/* ---------- store catalogue + product search ---------- */
+.back{display:inline-flex;align-items:center;gap:4px;height:32px;margin-left:-8px;padding:0 8px;border-radius:var(--r-pill);font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:-.01em;max-width:calc(100% - 48px)}
+.back span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back svg{width:16px;height:16px}
+.search{display:flex;align-items:center;gap:var(--s1);height:44px;margin-top:12px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--ink-3)}
+.search svg{width:18px;height:18px}
+.search input{flex:1;min-width:0;height:100%;border:0;background:none;font:inherit;font-size:16px;letter-spacing:-.01em;color:var(--ink);outline:none}
+.search input::placeholder{color:var(--ink-3)}
+.plist{list-style:none;margin-top:var(--s1);max-height:max(150px,calc(100vh - 480px));max-height:max(150px,calc(100dvh - 480px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.plist::-webkit-scrollbar{display:none}
+.plist>li+li{border-top:1px solid var(--hairline)}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 0}
+.prow a.pa{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.pi{width:44px;height:44px;flex:none;border-radius:8px;background:#fff;border:1px solid var(--hairline);overflow:hidden}
+.pi img{width:100%;height:100%;object-fit:contain;display:block}
+.pt{flex:1;min-width:0}
+.pt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:18px;font-weight:500;letter-spacing:-.015em}
+.pt small{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp{flex:none;text-align:right;font-size:14px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pp s{display:block;font-size:11.5px;font-weight:500;color:var(--ink-3)}
+.pp em{display:block;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.pp i{font-style:normal;font-size:11px;font-weight:500;color:var(--ink-3);margin-right:2px}
+.prow.out b,.prow.out .pp{color:var(--ink-3)}
+.mini{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink-3)}
+.mini svg{width:16px;height:16px}
+.mini[aria-pressed=true]{color:var(--accent)}
+.mini[aria-pressed=true] svg{fill:currentColor}
+.pnote{margin-top:var(--s1);padding-top:12px;border-top:1px solid var(--hairline);font-size:12px;line-height:16px;color:var(--ink-3);letter-spacing:-.005em}
+.pmore{padding:12px 0;font-size:12.5px;color:var(--ink-3);text-align:center}
+.browsing .chips,.browsing .locrow{display:none}
+/* search groups */
+.grp{padding:12px 0}
+.grp-h{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.grp-h .pp small{display:block;font-size:11.5px;font-weight:500;color:var(--ink-3)}
+.offers{list-style:none;margin:var(--s1) 0 0 56px;border-left:1px solid var(--hairline)}
+.offer{display:flex;align-items:center;gap:var(--s1);padding:6px 0 6px 12px}
+.offer a.oa{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s1);text-decoration:none}
+.offer .ot{flex:1;min-width:0;font-size:13px;line-height:17px}
+.offer .ot b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.offer .ot small{display:block;color:var(--ink-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.offer .op{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.offer.best .op{color:var(--accent)}
+.offer.out .op,.offer.out b{color:var(--ink-3)}
+.typegrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.typegrid .chip{box-shadow:none;border:1px solid rgba(20,20,26,.18)}
+.typegrid .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.typegrid .chip small{color:var(--ink-3);font-weight:500}
+.typegrid .chip.on small{color:rgba(255,255,255,.6)}
+
+/* 3D viewer */
+.viewer{position:fixed;inset:0;z-index:20;background:var(--paper);display:flex;flex-direction:column}
+.viewer header{display:flex;align-items:center;gap:12px;padding:max(var(--s2),env(safe-area-inset-top)) var(--s2) var(--s2)}
+.viewer header b{flex:1;font-size:17px;letter-spacing:-.02em}
+.viewer model-viewer{flex:1;width:100%;--poster-color:transparent}
+.viewer .hint{padding:var(--s1) var(--s2) max(var(--s2),env(safe-area-inset-bottom));font-size:12.5px;color:var(--ink-3);text-align:center}
 
 /* hover tooltip (desktop) */
 .tip{position:fixed;z-index:10;left:0;top:0;max-width:280px;padding:12px 16px;background:var(--card);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--hairline);opacity:0;transform:translate(-50%,calc(-100% - 16px));transition:opacity .12s;pointer-events:none}
@@ -156,7 +237,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
   .maplibregl-ctrl-bottom-right{margin:0 16px 16px 0}
 }
 @media (max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 8px;-webkit-overflow-scrolling:touch}.chips::-webkit-scrollbar{display:none}.chip{flex:none}}
-@media (max-width:420px){.sheet h2{font-size:24px;line-height:28px}.sheet h2.store{font-size:22px}}
+@media (max-width:420px){.sheet h2{font-size:24px;line-height:28px}.sheet h2.store{font-size:22px}.tagline{display:none}}
 </style>
 </head>
 <body>
@@ -178,64 +259,113 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
       <div class="wordmark">Suppo</div>
       <div class="tagline">Find every legit supplement store in South Africa.</div>
     </div>
+    <button class="iconbtn" id="findbtn" aria-label="Find a product">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    </button>
     <button class="iconbtn" id="ftoggle" aria-pressed="true" aria-label="Filters">
       <svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
       <span class="badge" id="fbadge">0</span>
     </button>
   </div>
-  <div class="chips" id="chips" aria-label="Filter by brand"></div>
+  <div class="chips" id="chips" aria-label="Filters"></div>
 </header>
 
 <div class="bottom">
-  <div class="locrow"><button class="loc" id="loc" aria-pressed="false" aria-label="Stores near me" title="Stores near me">
+  <div class="locrow"><button class="loc" id="loc" aria-pressed="false" aria-label="Show my location and stores near me" title="Stores near me">
     <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>
   </button></div>
 
   <section class="sheet" id="summary">
     <div class="grab"></div>
-    <div class="label">All of South Africa</div>
+    <div class="ask" id="ask" hidden>
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+      <div><b>See where you are</b><p>Turn on location to see yourself on the map and the approved stores closest to you.</p>
+        <div class="row"><button class="yes" id="askyes" type="button">Turn on location</button><button class="no" id="askno" type="button">Not now</button></div></div>
+    </div>
+    <div class="label" id="slabel">All of South Africa</div>
     <h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2>
     <p class="sub"><span id="b">0</span> brands · <span id="sh">Show only what matters.</span></p>
-    <button class="cta" id="nearcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>Stores near me</button>
-    <div class="soonrow"><span class="label">Coming soon</span><p>Cross-store price comparison · 3D store walkthroughs</p></div>
+    <div class="ctas">
+      <button class="cta" id="nearcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>Near me</button>
+      <button class="cta" id="findcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Find a product</button>
+    </div>
+    <div class="soonrow"><span class="label">Coming soon</span><p>3D store walkthroughs</p></div>
   </section>
 
   <section class="sheet" id="near" hidden>
     <div class="grab"></div>
-    <button class="close" id="nclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="label">Near you</div>
     <h2 class="store" style="margin-top:4px" id="ntitle">Stores near you</h2>
     <p class="sub" id="nsub"></p>
     <div class="nmsg" id="nmsg" hidden><button class="btn sec" id="nretry" type="button">Try again</button></div>
-    <ol class="nlist" id="nlist"></ol>
+    <ol class="list" id="nlist"></ol>
   </section>
 
   <section class="sheet" id="detail" hidden>
     <div class="grab"></div>
+    <button class="save" id="dsave" aria-pressed="false" aria-label="Save store"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg></button>
     <button class="close" id="dclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <span class="tagchip"><i></i><span id="db"></span></span><span class="dist" id="dd"></span>
+    <div class="tagline2"><span id="dlogo"></span><span class="tagchip"><i></i><span id="db"></span></span><span class="dist" id="dd"></span></div>
     <h2 class="store" id="ds"></h2>
     <p class="addr" id="da"></p>
+    <button class="hours" id="dh" type="button" hidden></button>
+    <div class="week" id="dweek" hidden></div>
+    <div class="contacts" id="dcon"></div>
     <div class="btns">
       <button class="btn sec" id="prods" type="button">Products</button>
       <a class="btn pri" id="dir" target="_blank" rel="noopener">Directions</a>
     </div>
+    <button class="cta" id="d3d" type="button" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Walk through this store in 3D</button>
   </section>
 
   <section class="sheet" id="cat" hidden>
     <div class="grab"></div>
-    <button class="close" id="cclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="back" id="cback" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span id="cstore"></span></button>
-    <h2 class="store" style="margin-top:4px" id="ctitle">Products</h2>
+    <h2 class="store" style="margin-top:4px">Products</h2>
     <p class="sub" id="csub"></p>
     <label class="search" id="csearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="cq" type="search" placeholder="Search whey, creatine, a brand…" autocomplete="off" enterkeyhint="search"></label>
     <ul class="plist" id="plist"></ul>
     <p class="pnote" id="cnote">Prices and stock are from the store's website, refreshed daily. In-store prices and stock may differ.</p>
   </section>
 
+  <section class="sheet" id="find" hidden>
+    <div class="grab"></div>
+    <button class="close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="label">Every approved store</div>
+    <h2 class="store" style="margin-top:4px">Find a product</h2>
+    <p class="sub" id="fsub">Compare prices across stores.</p>
+    <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="fq" type="search" placeholder="e.g. creatine, C4, Nitro Tech" autocomplete="off" enterkeyhint="search"></label>
+    <ul class="plist" id="flist"></ul>
+    <p class="pnote">Online prices from each store's website, refreshed daily. Same product, different stores: cheapest first.</p>
+  </section>
+
+  <section class="sheet" id="types" hidden>
+    <div class="grab"></div>
+    <button class="close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="label">Filter</div>
+    <h2 class="store" style="margin-top:4px">Product type</h2>
+    <p class="sub">Show stores whose brand has this in stock online.</p>
+    <div class="typegrid" id="tgrid"></div>
+  </section>
+
+  <section class="sheet" id="saved" hidden>
+    <div class="grab"></div>
+    <div class="label">On this phone</div>
+    <h2 class="store" style="margin-top:4px">Saved</h2>
+    <div id="savedbody"></div>
+  </section>
+
   <nav class="tabs" aria-label="Primary">
-    <button class="tab on" type="button">Map</button><button class="tab" type="button">Saved</button><button class="tab" type="button">Menu</button>
+    <button class="tab on" id="tmap" type="button">Map</button><button class="tab" id="tsaved" type="button">Saved</button><button class="tab" type="button" aria-disabled="true">Menu</button>
   </nav>
+</div>
+
+<div class="viewer" id="viewer" hidden>
+  <header><b id="vtitle">3D store</b><button class="iconbtn" id="vclose" aria-label="Close 3D view"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div id="vbox" style="flex:1;display:flex"></div>
+  <p class="hint">Drag to look around · pinch to zoom</p>
 </div>
 
 <div class="tip" id="tip"><div class="label" id="tb"></div><b id="ts"></b><span id="ta"></span></div>
@@ -255,169 +385,452 @@ const CONFIG={
   pin:{color:'#013D9F',stroke:'#FFFFFF',selected:'#14141A',haloOpacity:.16,radius:[4.5,6,9],haloRadius:[10,13,18],captionFromZoom:11.5},
   cluster:{color:'#013D9F',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
   me:{color:'#14141A'},                 // your-location dot (ink, so it never reads as a store pin)
-  catalogueBase:'https://raw.githubusercontent.com/Gducharme111/suppo-prototype/catalogue-data/', // files written daily by the catalogue bot
+  storesUrl:'data/stores.json',         // store list (pins improved by the pin bot)
+  brandsUrl:'data/brands.json',         // hours, logos, contacts (brand-info bot)
+  catalogueBase:'https://raw.githubusercontent.com/Gducharme111/suppo-prototype/catalogue-data/', // written daily by the catalogue bot
   catalogueShow:60,                     // product rows drawn at once (search narrows the rest)
   nearCount:5,                          // how many stores the "near me" list shows
+  distSteps:[null,5,10,25,50],          // Distance chip cycles through these (km)
+  modelViewer:'https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js',
   clusterRadiusPx:46,clusterMaxZoom:10,
   bounds:[[16.2,-35.2],[33.2,-21.9]],   // South Africa
+  tz:'Africa/Johannesburg',
 };
-/* Each store: [brand, store name, full address (as listed in the Suppo doc), lat, lon, precision]
-   precision: 0 street/mall exact · 1 centre or street area · 2 suburb/town approximate */
-const STORES = [["Muscle Medz","Somerset West","Cnr De Beers Ave & Broadway Blvd (R44), Somerset West, 7581",-34.069124,18.825571,1],["Muscle Medz","Sea Point","56 Main Rd, Sea Point, Cape Town",-33.917222,18.392222,2],["Muscle Medz","Claremont","MontClare Place, cnr Main Rd & Campground Rd, Claremont, 7708",-33.977634,18.465672,0],["Muscle Medz","Tygervalley","Shop 2B, 102 Edward Rd, Bellville, 7530",-33.882122,18.635307,1],["Muscle Medz","Vanderbijlpark","The Sanctuary Centre, 19 Olifantsrivier St, SE4, Vanderbijlpark, 1911",-26.732986,27.860848,2],["Muscle Medz","Springs","Shop U28A, Springs Mall, cnr Wit Rd & Jan Smuts Rd, Lodeyko, Springs, 1559",-26.275453,28.454257,0],["Muscle Medz","Boksburg","144 Ridge Rd, Bartlett AH, Boksburg, 1459",-26.186623,28.264959,1],["Muscle Medz","Potchefstroom","Cnr Thabo Mbeki Dr & Kremetart St, Van der Hoff Park, Potchefstroom, 2531",-26.692517,27.097435,1],["Muscle Medz","Nelspruit (Mbombela)","The Grove Shopping Centre, cnr R40 White River Road & Gorge Street, Riverside, Mbombela, 1201",-25.442468,30.962141,0],["Xtreme Nutrition","Alberton","Meyersdal Mall, Shop UL2A, Hennie Alberts St, Meyersdal, Alberton",-26.290122,28.090474,0],["Xtreme Nutrition","Bryanston","Hobart Grove Shopping Centre, Shop F15, 52 Hobart Road, Bryanston, Johannesburg",-26.075578,28.027251,1],["Xtreme Nutrition","Cedar Square","Cedar Square Shopping Centre, Shop U7, Cedar Road, Fourways, Johannesburg",-25.98257,27.975841,1],["Xtreme Nutrition","Fourways Mall","Fourways Mall, Shop G115 (next to Dis-Chem), Ruby Close & Witkoppen Road, Fourways, Johannesburg",-26.018457,28.005597,0],["Xtreme Nutrition","Cresta","Cresta Shopping Centre, Shop CGL202B, Valley Lane, Randburg, Johannesburg",-26.130762,27.975192,0],["Xtreme Nutrition","Clearwater Mall","Clearwater Mall, Shop LM 053B, Hendrik Potgieter Rd & Christiaan de Wet Rd, Strubens Valley, Roodepoort",-26.12749,27.904467,0],["Xtreme Nutrition","Benmore","Benmore Shopping Centre, Shop G58, Grayston Dr & Benmore Rd, Benmore Gardens, Sandton",-26.099957,28.050338,0],["Xtreme Nutrition","Morningside","Morningside Shopping Centre, Shop L27, cnr Rivonia Rd & Outspan Rd, Morningside, Sandton",-26.08271,28.060029,0],["Xtreme Nutrition","Rosebank","Rosebank Mall, Shop C315 (next to Dis-Chem), 15A Cradock Ave, Rosebank, Johannesburg",-26.146604,28.041075,0],["Xtreme Nutrition","Brooklyn Mall","Brooklyn Mall, Shop S029B, cnr Veale St & Fehrsen St, Nieuw Muckleneuk, Pretoria",-25.771878,28.234375,0],["Xtreme Nutrition","Menlyn Park","Menlyn Park Shopping Centre, Shop G193, Atterbury Rd & Lois Ave, Menlyn, Pretoria",-25.782656,28.275067,0],["Xtreme Nutrition","Menlyn Maine","Menlyn Maine, Shop 29C, 180 Amarand Ave, Waterkloof Glen, Pretoria",-25.78631,28.281227,1],["Xtreme Nutrition","Claremont","Cavendish Square, Shop L85B, 1 Dreyer St, Claremont, Cape Town",-33.980517,18.46323,0],["Xtreme Nutrition","Green Point","51 Main Rd (next to Cape Royale Hotel), Green Point, Cape Town",-33.907902,18.400726,1],["Xtreme Nutrition","Canal Walk","Canal Walk Shopping Centre, Shop 457 UL, Century Blvd, Century City, Cape Town",-33.892486,18.510174,1],["Xtreme Nutrition","Cape Gate","Cape Gate Shopping Centre, Shop L52B, cnr Okavango Rd & De Bron Rd, Cape Town",-33.8529,18.693693,1],["Xtreme Nutrition","Tyger Valley","Tyger Valley Shopping Centre, Shop UL619, cnr Bill Bezuidenhout Ave & Willie van Schoor Dr, Bellville Park, Cape Town",-33.873436,18.634941,0],["Xtreme Nutrition","Gardens","Gardens Shopping Centre, Shop 18B, Mill Street, Oranjezicht, Cape Town",-33.934055,18.420107,1],["Xtreme Nutrition","Stellenbosch","Eikestad Mall, 43 Andringa Street, Stellenbosch Central, Stellenbosch",-33.935318,18.859958,0],["Xtreme Nutrition","Sea Point","Piazza St John, Shop 18, 395 Main Rd, Sea Point, Cape Town",-33.91613,18.389407,1],["Xtreme Nutrition","De Waterkant","Shop 023, Somerset Road, De Waterkant, Green Point, Cape Town",-33.914123,18.417631,1],["Xtreme Nutrition","Wembley Square","Ground Floor, Shop 2, Wembley Square, Gardens, Cape Town City Centre",-33.932678,18.422678,0],["Xtreme Nutrition","Cornubia","Shop U115, Cornubia Mall, cnr Flanders Drive & Tacoma Drive, Blackburn Estate, Mount Edgecombe",-29.717914,31.044191,1],["Xtreme Nutrition","Umhlanga","Gateway Theatre of Shopping, Shop 212, 1 Palm Blvd, Umhlanga Ridge, Durban",-29.726,31.06529,0],["Xtreme Nutrition","La Lucia","La Lucia Mall, 90 William Campbell Dr, La Lucia, Durban",-29.754056,31.064865,0],["Xtreme Nutrition","Cascades","Cascades Lifestyle Centre, Shop G112, 23 McCarthy Dr, Chase Valley Downs, Pietermaritzburg",-29.571829,30.356168,0],["Xtreme Nutrition","The Pavilion","The Pavilion, Shop 234A (near Clicks), Jack Martens Dr, Dawncliffe, Westville",-29.846265,30.925581,2],["Doorman Nutrition","Bluff","378 Tara Rd, Wentworth, Durban, 4052",-29.922311,31.006173,1],["Doorman Nutrition","Umhlanga","45 Zenith Dr, Umhlanga Ridge, 4319",-29.72155,31.063409,1],["Doorman Nutrition","Hillcrest","38-42 Old Main Rd, Hillcrest, 3650",-29.7768,30.762562,1],["Doorman Nutrition","Kloof","Shop 12, Delcairn Lifestyle Centre, 18 Village Rd, Kloof, 3610",-29.795578,30.839605,0],["Doorman Nutrition","Overport","65 Overport Dr, Essenwood, Durban, 4067",-29.838565,30.99905,1],["Doorman Nutrition","Ballito","Ashley Business Park, 7 Garlicke Dr, Ballito, 4420",-29.526706,31.198543,1],["Doorman Nutrition","Westville","Westville Junction, 7 Westville Road, Westville, 3629",-29.836036,30.917148,0],["Muscle Mecca","Nelspruit","Shop 38, Matumi Retail Centre, cnr Du Preez St, Nelspruit, 1200",-25.483021,30.999234,1],["Muscle Mecca","Ermelo","Shop 7, Game Centre, Voortrekker Road, Ermelo",-26.520106,29.98622,2],["Muscle Mecca","Secunda","Shop A9, Village Shopping Centre, cnr Nelson Mandela Dr & Vaalrivier St, Secunda",-26.516111,29.202778,2],["Muscle Mecca","Pretoria (Faerie Glen)","Shop 7, Glen Village Centre, cnr Solomon Mahlangu Dr & Olympus Dr, Faerie Glen, Pretoria, 0081",-25.800453,28.312959,1],["Muscle Mecca","Centurion","The Gate Centurion, Shop 2, Level 1, cnr John Vorster Dr & Akkerboom St, Zwartkop, Centurion, 0051",-25.867222,28.176389,2],["Muscle Mecca","Table Bay","Shop G408, Table Bay Mall, cnr R27 & Berkshire Blvd, Sunningdale, Cape Town, 7441",-33.786051,18.478105,0],["Muscle Mecca","Greenstone","Shop LL008C, Greenstone Shopping Centre, cnr Modderfontein Rd & Van Riebeeck Ave, Greenstone Hill, Modderfontein, 1609",-26.118389,28.141033,0],["Muscle Mecca","Ruimsig","Shop 2, Ruimsig Centre, cnr Doreen Rd & Hendrik Potgieter Rd, Roodepoort, 1724",-26.090917,27.871933,2],["Muscle Mecca","Randburg","Shop 14A, Northlands Corner, Witkoppen Rd, Northriding, 2169",-26.03529,27.970666,2],["Muscle Mecca","Port Elizabeth (Gqeberha)","Moffett on Main Lifestyle Centre, cnr Main Rd & 17th Avenue, Walmer, 6070",-33.978655,25.583212,1],["Muscle Mecca","Stellenbosch","Stelmont, 4B Andringa St, Stellenbosch Central, Stellenbosch, 7600",-33.931293,18.860031,1],["Muscle Mecca","Winelands (Paarl)","Shop G24A, Winelands Square, cnr R101 & Sandwyk St, Paarl, 7646",-33.765649,18.966882,0],["Muscle Mecca","Glenvista","Cnr Bellairs Dr & Sneeuberg St, Glenvista, Johannesburg, 2091",-26.291778,28.070349,1],["Psycho Skull","Rustenburg","Shop 04, Safari Spar Complex, Arend Rd, Rustenburg, 2999",-25.699721,27.230327,1],["Psycho Skull","Brits","Cnr Schutte Ave & Central St, Brits, 0250",-25.629668,27.788511,1],["Psycho Skull","Uitenhage (Kariega)","2 Frans Cres, Scheepershoogte, Kariega, 6229",-33.774389,25.429877,1],["Supplement World","Bellville South","Unit 22-24, TAC Business Park, 1 Sapphire St, Bellville South, Cape Town, 7530",-33.920229,18.662737,1],["Nutrition Rage","Witbank (head office)","Jetvest Building, Cnr Linden & Neven St, eMalahleni, 1035",-25.876828,29.245312,1],["Nutrition Rage","Middelburg","Unit 7, Aerorand Square, 86 Keiskamma Dr, Aerorand, Middelburg, 1050",-25.801014,29.450256,2],["Nutrition Rage","Boksburg","Shop 3, Mall@Carnival, Cnr Heidelberg Rd & Airport Rd, Dalpark, Brakpan, 1541",-26.25635,28.321866,1],["Nutrition Rage","Potchefstroom","26 Holtzhausen Rd, Baillie Park, Potchefstroom, 2531",-26.709995,27.113743,1],["Nutrition Rage","Blouberg","Unit 8, Leonardo Park, 9 Parklands Main Rd, Bloubergstrand, Cape Town, 7441",-33.818874,18.495727,1],["Fitness Empire","Umhlanga","Shop 1B, West Palm, 4 Palm Blvd, Umhlanga, 4319",-29.724439,31.067692,1],["Fitness Empire","Westwood Mall (Westville)","inside Planet Fitness, Westwood Mall, 16 Lincoln Terrace, Westville, 3629",-29.828636,30.961386,1],["HealthTwin","Centurion Lifestyle Centre","Shop 17, Centurion Lifestyle Centre, cnr Lenchen Ave & Old Johannesburg Rd, Hennopspark, Centurion, 0157",-25.84972,28.174166,2],["HealthTwin","Mall@Reds","Shop 60A, Mall@Reds, cnr Rooihuiskraal Rd & Hendrik Verwoerd Dr, Rooihuiskraal North, Centurion, 0157",-25.872607,28.13694,1],["PNS","Fourways","The Buzz Shopping Centre, 1 Nerine Street, Witkoppen, Fourways, 2068 (next to Planet Fitness)",-26.004472,28.004245,2],["PNS","Midrand (Kyalami Corner)","Shop 36A, Lower Level, Kyalami Corner, cnr Main Road & Pitts Avenue, Kyalami, Midrand, 1684",-25.98408,28.07502,0],["PNS","Lonehill","Lonehill Shopping Centre, 22 Lonehill Boulevard, Lone Hill, 2062 (next to Virgin Active)",-26.013834,28.024835,0],["PNS","Tokai (Blue Route Mall)","Shop G106, Ground Floor, Entrance 2, Blue Route Mall, 16 Tokai Road, Tokai, Cape Town, 7945",-34.063578,18.453485,0],["PNS","Table View (Bayside Mall)","Shop 15C, Bayside Mall, cnr Blaauwberg Road & W Coast Rd, Table View, Cape Town, 7443",-33.822502,18.489621,0],["PNS","Westville (The Pavilion)","Shop 342, food court level, The Pavilion Shopping Centre, Jack Martens Drive, Westville, 3611",-29.845915,30.926031,2],["Chrome Supplements","Waterglen (Pretoria)","Shop 30, Waterglen Shopping Centre, cnr Garsfontein Rd & January Masilela Drive, Waterkloof Glen, Pretoria, 0181",-25.794699,28.282005,0],["Chrome Supplements","Kolonnade (Pretoria)","Shop 16A, Kolonnade Retail Park, cnr Enkeldoorn Street & Sefako Makgatho Drive, Montana Park, Pretoria, 0186",-25.676841,28.252677,0],["Chrome Supplements","Rosebank","Shop NM03, The Zone@Rosebank, 177 Oxford Rd, Rosebank, Johannesburg, 2196",-26.145458,28.043054,0],["Chrome Supplements","Dainfern Square","Shop 17, Dainfern Square, Broadacres Drive, Fourways, Sandton, 2055",-25.98845,28.007469,2],["Chrome Supplements","Fourways (The Buzz)","Shop 19, The Buzz Shopping Centre, Witkoppen Rd, Fourways, Sandton, 2055",-26.004122,28.004695,2],["Chrome Supplements","Stoneridge (Edenvale)","Shop U15, Stoneridge Shopping Centre, 1 Stoneridge Drive, Edenvale, 1609",-26.121749,28.139415,1],["Chrome Supplements","Mall@Reds (Centurion)","Shop 101, Mall@Reds, Hendrik Verwoerd Drive, Centurion, 0157",-25.856162,28.183517,1],["Chrome Supplements","Grayston (Sandton)","Shop 9, Grayston Shopping Centre, cnr Grayston Drive & Helen Road, Strathavon, Sandton, 2196",-26.098207,28.057159,1],["Chrome Supplements","Norwood","Shop 1, 82 Iris Rd, Norwood, Johannesburg, 2117",-26.159757,28.07047,0]];
-const SHORT={'Muscle Medz':'Muscle Medz','Xtreme Nutrition':'Xtreme','Doorman Nutrition':'Doorman','Muscle Mecca':'Muscle Mecca','Psycho Skull':'Psycho Skull','Supplement World':'Supp World','Nutrition Rage':'Nutrition Rage','Fitness Empire':'Fitness Empire','HealthTwin':'HealthTwin','PNS':'PNS','Chrome Supplements':'Chrome'};
-const BRANDS=[...new Set(STORES.map(s=>s[0]))];
-const hidden=new Set();
-const $=id=>document.getElementById(id);
-const feat=s=>({type:'Feature',properties:{brand:s[0],cap:SHORT[s[0]]||s[0],store:s[1],addr:s[2],lat:s[3],lon:s[4]},geometry:{type:'Point',coordinates:[s[4],s[3]]}});
-const visible=()=>STORES.filter(s=>!hidden.has(s[0])).map(feat);
-const fc=()=>({type:'FeatureCollection',features:visible()});
+const SHORT={'Muscle Medz':'Muscle Medz','Xtreme Nutrition':'Xtreme','Doorman Nutrition':'Doorman','Muscle Mecca':'Muscle Mecca','Psycho Skull':'Psycho Skull','Supplement World':'Supp World','Nutrition Rage':'Nutrition Rage','Fitness Empire':'Fitness Empire','HealthTwin':'HealthTwin','PNS':'PNS'};
 
-/* ---------- chips ---------- */
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const h=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const svg=(d,cls='i')=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class',cls);s.innerHTML=d;return s};
+const ICON={
+  chev:'<path d="M9 6l6 6-6 6"/>',save:'<path d="M7 4h10v16l-5-3.5L7 20z"/>',
+  phone:'<path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+  chat:'<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.4 18.6z"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/>',
+  ring:'<circle cx="12" cy="12" r="7"/><path d="M12 8v4l2.5 1.5"/>',
+  dist:'<path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/>',
+  box:'<path d="M4 7.5L12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+};
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+function km(a,b){const r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+function fmtKm(k){if(k<1)return Math.max(10,Math.round(k*100)*10)+' m';if(k<10)return k.toFixed(1)+' km';return Math.round(k).toLocaleString('en-ZA')+' km'}
+function rand(v){const [i,c]=v.toFixed(2).split('.');return 'R'+i.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(c==='00'?'':'.'+c)}
+function ago(iso){const hrs=(Date.now()-new Date(iso))/36e5;if(hrs<1)return'just now';if(hrs<24)return Math.round(hrs)+' h ago';const d=Math.round(hrs/24);return d+(d>1?' days':' day')+' ago'}
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
+const mobile=()=>innerWidth<700;
+
+/* ---------- state ---------- */
+let STORES=[],BRANDS=[],INFO={};       // INFO: brand → {logo, hours, phone, whatsapp, site}
+const F={hidden:new Set(),dist:null,open:false,type:null};   // filters
+let me=null,meAcc=0,sel=null,mode='summary',ALL=null,ALLp=null;
+const store_=JSON.parse(localStorage.getItem('suppo-saved')||'{"stores":[],"products":[]}');
+const persist=()=>{localStorage.setItem('suppo-saved',JSON.stringify(store_));savedBadge()};
+
+/* ---------- logos ---------- */
+function logoEl(brand,cls='logo'){
+  const i=INFO[brand];if(!i||!i.logo)return null;
+  const im=new Image();im.className=cls;im.alt='';im.src=i.logo;im.onerror=()=>im.remove();return im;
+}
+
+/* ---------- opening hours (one set per brand, South African time) ---------- */
+const DAYS=['mon','tue','wed','thu','fri','sat','sun'],DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function nowSA(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:CONFIG.tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return{d:DAYN.indexOf(p.weekday),m:(+p.hour)*60+(+p.minute)};
+}
+const mins=t=>{const [a,b]=t.split(':');return a*60+ +b};
+function openState(brand){
+  const hrs=INFO[brand]&&INFO[brand].hours;if(!hrs)return null;
+  const {d,m}=nowSA(),today=hrs[DAYS[d]]||[];
+  for(const [o,c] of today)if(m>=mins(o)&&m<mins(c))return{open:true,text:'Open now',more:'until '+c,soon:mins(c)-m<=45};
+  const later=today.find(([o])=>mins(o)>m);if(later)return{open:false,text:'Closed',more:'opens '+later[0]};
+  for(let k=1;k<=7;k++){const dd=(d+k)%7,sl=hrs[DAYS[dd]];if(sl&&sl.length)return{open:false,text:'Closed',more:'opens '+(k===1?'tomorrow':DAYN[dd])+' '+sl[0][0]}}
+  return{open:false,text:'Closed',more:''};
+}
+
+/* ---------- filters ---------- */
+function typeOk(brand){
+  if(!F.type)return true;if(!ALL)return false;
+  const bi=ALL.brands.indexOf(brand),ti=ALL.types.indexOf(F.type);
+  return ALL.rows.some(r=>r[0]===bi&&r[10]===ti&&r[7]);
+}
+function visibleStores(){
+  return STORES.filter(s=>!F.hidden.has(s.brand)
+    &&(!F.open||(openState(s.brand)||{}).open)
+    &&(!F.dist||!me||km(me,s)<=F.dist)
+    &&typeOk(s.brand));
+}
+const feat=s=>({type:'Feature',properties:{id:s.id,brand:s.brand,cap:SHORT[s.brand]||s.brand,store:s.name,addr:s.address,lat:s.lat,lon:s.lon},geometry:{type:'Point',coordinates:[s.lon,s.lat]}});
+const fc=()=>({type:'FeatureCollection',features:visibleStores().map(feat)});
+const activeFilters=()=>F.hidden.size+(F.dist?1:0)+(F.open?1:0)+(F.type?1:0);
+
 const chipsEl=$('chips');
 function renderChips(){
   chipsEl.innerHTML='';
-  const all=document.createElement('button');all.className='chip all'+(hidden.size?' part':'');all.textContent='All brands';
-  all.onclick=()=>{hidden.clear();apply()};chipsEl.append(all);
+  // working filters first: distance, open now, product type
+  const dist=h('button','chip f'+(F.dist?' on':''));dist.append(svg(ICON.dist),F.dist?'Within '+F.dist+' km':'Distance');
+  dist.onclick=()=>{const i=CONFIG.distSteps.indexOf(F.dist);F.dist=CONFIG.distSteps[(i+1)%CONFIG.distSteps.length];if(F.dist&&!me)locate({quiet:true});apply()};
+  const open=h('button','chip f'+(F.open?' on':''));open.append(svg(ICON.clock),'Open now');
+  open.onclick=()=>{F.open=!F.open;apply()};
+  const type=h('button','chip f'+(F.type?' on':''));type.append(svg(ICON.box),F.type||'Product type');
+  type.onclick=()=>{if(F.type){F.type=null;apply()}else openTypes()};
+  chipsEl.append(dist,open,type,h('span','chipsep'));
+  const all=h('button','chip all'+(F.hidden.size?' part':''),'All brands');
+  all.onclick=()=>{F.hidden.clear();apply()};chipsEl.append(all);
   BRANDS.forEach(b=>{
-    const c=document.createElement('button');c.className='chip'+(hidden.has(b)?' off':'');
-    c.innerHTML='<span class="dot"></span>'+(SHORT[b]||b);c.setAttribute('aria-pressed',!hidden.has(b));
-    c.onclick=()=>{hidden.has(b)?hidden.delete(b):hidden.add(b);apply()};chipsEl.append(c);
-  });
-  ['Product type','Distance','Open now'].forEach(t=>{
-    const c=document.createElement('span');c.className='chip soon';c.innerHTML=t+' <small>Soon</small>';chipsEl.append(c);
+    const c=h('button','chip'+(F.hidden.has(b)?' off':''));
+    c.append(logoEl(b)||h('span','dot'),SHORT[b]||b);c.setAttribute('aria-pressed',!F.hidden.has(b));
+    c.onclick=()=>{F.hidden.has(b)?F.hidden.delete(b):F.hidden.add(b);apply()};chipsEl.append(c);
   });
 }
 function apply(){
   renderChips();
-  const n=visible().length;
-  $('n').textContent=n;
-  $('b').textContent=BRANDS.length-hidden.size;
-  $('sh').textContent=hidden.size?(n+' of '+STORES.length+' shown'):'Show only what matters.';
-  $('fbadge').textContent=hidden.size;$('ftoggle').classList.toggle('has',hidden.size>0);
-  if(map.getSource&&map.getSource('stores'))map.getSource('stores').setData(fc());
-  if(sel&&hidden.has(sel.brand))closeDetail();
+  const vis=visibleStores(),n=vis.length,brands=new Set(vis.map(s=>s.brand)).size;
+  $('n').textContent=n;$('b').textContent=brands;
+  const bits=[];if(F.open)bits.push('open now');if(F.dist)bits.push(me?'within '+F.dist+' km':'finding you…');if(F.type)bits.push(F.type.toLowerCase());
+  $('sh').textContent=activeFilters()?(n+' of '+STORES.length+' shown'+(bits.length?' · '+bits.join(', '):'')):'Show only what matters.';
+  $('slabel').textContent=F.dist&&me?'Near you':'All of South Africa';
+  $('fbadge').textContent=activeFilters();$('ftoggle').classList.toggle('has',activeFilters()>0);
+  if(map.getSource('stores'))map.getSource('stores').setData(fc());
+  if(sel&&!vis.some(s=>s.id===sel.id))closeDetail();
   if(mode==='near'&&me)renderNear();
 }
-$('ftoggle').onclick=e=>{const b=e.currentTarget,open=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',open);chipsEl.classList.toggle('closed',!open)};
+$('ftoggle').onclick=e=>{const b=e.currentTarget,o=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',o);chipsEl.classList.toggle('closed',!o)};
+
+/* ---------- sheets ---------- */
+const SHEETS=['summary','near','detail','cat','find','types','saved'];
+function showSheet(id){
+  SHEETS.forEach(x=>$(x).hidden=x!==id);
+  document.body.classList.toggle('browsing',['cat','find','types','saved'].includes(id));
+  $('tmap').classList.toggle('on',id!=='saved');$('tsaved').classList.toggle('on',id==='saved');
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{mode='summary';closeDetail()});
 
 /* ---------- map ---------- */
-const mobile=()=>innerWidth<700;
 const map=new maplibregl.Map({
-  container:'map',style:CONFIG.basemapStyle,
-  bounds:CONFIG.bounds,
+  container:'map',style:CONFIG.basemapStyle,bounds:CONFIG.bounds,
   fitBoundsOptions:mobile()?{padding:{top:160,bottom:400,left:12,right:12}}:{padding:{top:48,bottom:48,left:470,right:48}},
   minZoom:3.6,maxZoom:17,maxBounds:[[-10,-62],[60,8]],attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false
 });
 map.touchZoomRotate.disableRotation();
-let sel=null,mode='summary';            // mode: which sheet shows when no store is open
-const showSheet=id=>{['summary','near','detail','cat'].forEach(x=>$(x).hidden=x!==id);document.body.classList.toggle('browsing',id==='cat')};
-function openDetail(p){
-  sel=p;
-  $('db').textContent=p.brand;$('ds').textContent=p.store;$('da').textContent=p.addr;
-  $('dd').textContent=me?fmtKm(km(me,p))+' away':'';
-  $('dir').href='https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon;
-  prodLabel(p.brand);
+function pad(){
+  if(!mobile())return{top:120,bottom:120,left:document.querySelector('.bottom').getBoundingClientRect().right+64,right:120};
+  const t=document.querySelector('.top').getBoundingClientRect().bottom+24;
+  let b=innerHeight-document.querySelector('.bottom').getBoundingClientRect().top+24;
+  if(innerHeight-t-b<120)b=Math.max(24,innerHeight-t-120);
+  return{top:t,bottom:b,left:40,right:40};
+}
+function focus(c,zoom){const p=pad();map.easeTo({center:c,zoom:zoom||Math.max(map.getZoom(),13),duration:600,offset:[(p.left-p.right)/2,(p.top-p.bottom)/2]})}
+
+/* ---------- store detail ---------- */
+const byId=id=>STORES.find(s=>s.id===id);
+function openDetail(s){
+  s=byId(s.id)||s;sel=s;
+  const L=$('dlogo');L.innerHTML='';const lg=logoEl(s.brand);if(lg)L.append(lg);
+  $('db').textContent=s.brand;$('ds').textContent=s.name;$('da').textContent=s.address;
+  $('dd').textContent=me?fmtKm(km(me,s))+' away':'';
+  $('dir').href='https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lon;
+  // hours
+  const st=openState(s.brand),dh=$('dh'),wk=$('dweek');wk.hidden=true;
+  if(st){
+    dh.hidden=false;dh.className='hours'+(st.open?' open':'');dh.innerHTML='';
+    const b=h('b',null,st.open&&st.soon?'Closes soon':st.text);
+    dh.append(h('span','od'),b,h('span',null,st.more?'· '+st.more:''),svg(ICON.chev));
+    wk.innerHTML='';const hrs=INFO[s.brand].hours,{d}=nowSA();
+    DAYS.forEach((k,i)=>{const sl=hrs[k];const a=h('span',i===d?'today':'',DAYN[i]),v=h('span',i===d?'today':'',sl===undefined?'–':sl.length?sl.map(x=>x.join('–')).join(', '):'Closed');wk.append(a,v)});
+    wk.append(h('span','src','Brand trading hours from '+host(INFO[s.brand].site||'')+'. Mall stores may differ on public holidays.'));
+  }else dh.hidden=true;
+  // contacts
+  const con=$('dcon');con.innerHTML='';const I=INFO[s.brand]||{};
+  if(I.phone){const a=h('a');a.href='tel:'+I.phone;a.append(svg(ICON.phone),'Call');con.append(a)}
+  if(I.whatsapp){const a=h('a');a.href='https://wa.me/'+I.whatsapp.replace(/\D/g,'');a.target='_blank';a.rel='noopener';a.append(svg(ICON.chat),'WhatsApp');con.append(a)}
+  if(I.site){const a=h('a');a.href=I.site;a.target='_blank';a.rel='noopener';a.append(svg(ICON.globe),host(I.site));con.append(a)}
+  $('d3d').hidden=!s.model;
+  $('dsave').setAttribute('aria-pressed',store_.stores.includes(s.id));
+  prodLabel(s.brand);
   showSheet('detail');
-  map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p.lon,p.lat]}}]});
+  if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[feat(s)]});
 }
 function closeDetail(){
   sel=null;showSheet(mode);
   if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[]});
 }
 $('dclose').onclick=closeDetail;
+$('dh').onclick=()=>{$('dweek').hidden=!$('dweek').hidden};
+$('dsave').onclick=()=>{if(!sel)return;const i=store_.stores.indexOf(sel.id);i<0?store_.stores.push(sel.id):store_.stores.splice(i,1);persist();$('dsave').setAttribute('aria-pressed',i<0)};
 
-/* ---------- store catalogues (prices from each brand's website, refreshed daily) ---------- */
+/* ---------- catalogues ---------- */
 let catIndex=null;const catCache={};
-const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const loadIndex=()=>catIndex||(catIndex=getJSON(CONFIG.catalogueBase+'index.json').catch(()=>({brands:{}})));
 const loadCat=b=>catCache[b]||(catCache[b]=loadIndex().then(ix=>{const e=ix.brands[b];return e&&e.file?getJSON(CONFIG.catalogueBase+e.file):null}).catch(()=>null));
+const loadAll=()=>ALLp||(ALLp=getJSON(CONFIG.catalogueBase+'all.json').then(d=>{ALL=d;return d}).catch(()=>{ALLp=null;return null}));
 async function prodLabel(brand){
   const btn=$('prods');btn.textContent='Products';
   const e=(await loadIndex()).brands[brand];
   if(sel&&sel.brand===brand&&e&&e.count)btn.textContent='Products · '+e.count;
 }
-function rand(v){                          // R1 299 · R549.90
-  const [i,c]=v.toFixed(2).split('.');
-  return 'R'+i.replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009')+(c==='00'?'':'.'+c);
+const savedP=u=>store_.products.some(p=>p.u===u);
+function saveBtn(item){
+  const b=h('button','mini');b.type='button';b.setAttribute('aria-label','Save product');b.append(svg(ICON.save));
+  b.setAttribute('aria-pressed',savedP(item.u));
+  b.onclick=()=>{const i=store_.products.findIndex(p=>p.u===item.u);i<0?store_.products.unshift(item):store_.products.splice(i,1);persist();b.setAttribute('aria-pressed',i<0)};
+  return b;
 }
-function ago(iso){
-  const h=(Date.now()-new Date(iso))/36e5;
-  if(h<1)return'just now';if(h<24)return Math.round(h)+' h ago';const d=Math.round(h/24);return d+(d>1?' days':' day')+' ago';
+function priceBox(r){
+  const pp=h('span','pp');
+  if(r.mx){pp.append(h('i',null,'from'))}
+  pp.append(rand(r.p));
+  if(r.w)pp.append(h('s',null,rand(r.w)));
+  if(!r.s)pp.append(h('em',null,'Out of stock'));
+  return pp;
 }
-const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
-let catRows=[];
+function productRow(r,brand){
+  const li=h('li','prow'+(r.s?'':' out')),a=h('a','pa');a.href=r.u;a.target='_blank';a.rel='noopener';
+  const pi=h('span','pi');if(r.i){const im=new Image();im.loading='lazy';im.decoding='async';im.alt='';im.referrerPolicy='no-referrer';im.src=r.i;im.onerror=()=>im.remove();pi.append(im)}
+  const pt=h('span','pt');pt.append(h('b',null,r.n),h('small',null,[r.b,r.c].filter(Boolean).join(' · ')||' '));
+  a.append(pi,pt,priceBox(r));li.append(a,saveBtn({u:r.u,n:r.n,p:r.p,b:brand,i:r.i}));return li;
+}
+let catRows=[],catBrand='';
 async function openCat(){
-  if(!sel)return;const p=sel;
-  $('cstore').textContent=p.brand+' · '+p.store;$('ctitle').textContent='Products';
+  if(!sel)return;const s=sel;catBrand=s.brand;
+  $('cstore').textContent=s.brand+' · '+s.name;
   $('csub').textContent='Loading the latest prices…';$('plist').innerHTML='';$('cq').value='';
   $('csearch').hidden=true;$('cnote').hidden=true;
   showSheet('cat');
-  const d=await loadCat(p.brand);
-  if(sel!==p)return;
-  if(!d||!d.count){
-    catRows=[];
-    $('csub').textContent='There\'s no online catalogue for '+p.brand+' yet. We\'ll add it once we can read their website.';
-    return;
-  }
+  const d=await loadCat(s.brand);
+  if(sel!==s)return;
+  if(!d||!d.count){catRows=[];$('csub').textContent='There\'s no online catalogue for '+s.brand+' yet. We\'ll add it once we can read their website.';return}
   catRows=d.products.map(r=>({n:r[0],b:r[1],c:r[2],p:r[3],mx:r[4],w:r[5],s:r[6],u:r[7],i:r[8],k:(r[0]+' '+r[1]+' '+r[2]).toLowerCase()}));
-  const inStock=catRows.filter(r=>r.s).length;
-  $('csub').textContent=d.count+' products · '+inStock+' in stock online · from '+host(d.source)+' · updated '+ago(d.updated);
+  $('csub').textContent=d.count+' products · '+catRows.filter(r=>r.s).length+' in stock online · from '+host(d.source)+' · updated '+ago(d.updated);
   $('csearch').hidden=false;$('cnote').hidden=false;
   renderCat();
 }
 function renderCat(){
   const q=$('cq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const hits=catRows.filter(r=>q.every(w=>r.k.includes(w))).sort((a,b)=>b.s-a.s);  // in stock first
+  const hits=catRows.filter(r=>q.every(w=>r.k.includes(w))).sort((a,b)=>b.s-a.s);
   const ul=$('plist');ul.innerHTML='';ul.scrollTop=0;
-  hits.slice(0,CONFIG.catalogueShow).forEach(r=>{
-    const li=document.createElement('li'),a=document.createElement('a');
-    a.className='prow'+(r.s?'':' out');a.href=r.u;a.target='_blank';a.rel='noopener';
-    a.innerHTML='<span class="pi"></span><span class="pt"><b></b><small></small></span><span class="pp"></span>';
-    if(r.i){const im=new Image();im.loading='lazy';im.decoding='async';im.alt='';im.referrerPolicy='no-referrer';im.src=r.i;im.onerror=()=>im.remove();a.querySelector('.pi').append(im)}
-    a.querySelector('b').textContent=r.n;
-    a.querySelector('small').textContent=[r.b,r.c].filter(Boolean).join(' · ')||'\u00a0';
-    const pp=a.querySelector('.pp');
-    if(r.mx){const f=document.createElement('i');f.textContent='from';pp.append(f)}
-    pp.append(rand(r.p));
-    if(r.w){const w=document.createElement('s');w.textContent=rand(r.w);pp.append(w)}
-    if(!r.s){const o=document.createElement('em');o.textContent='Out of stock';pp.append(o)}
-    li.append(a);ul.append(li);
+  hits.slice(0,CONFIG.catalogueShow).forEach(r=>ul.append(productRow(r,catBrand)));
+  if(!hits.length)ul.append(h('li','pmore','Nothing matches “'+$('cq').value.trim()+'”.'));
+  else if(hits.length>CONFIG.catalogueShow)ul.append(h('li','pmore','Showing '+CONFIG.catalogueShow+' of '+hits.length+' · search to narrow'));
+}
+$('prods').onclick=openCat;$('cq').oninput=renderCat;$('cback').onclick=()=>showSheet('detail');
+
+/* ---------- find a product across every store ---------- */
+function openFind(){
+  mode='find';sel=null;showSheet('find');
+  if(!ALL){$('fsub').textContent='Loading every store\'s catalogue…';}
+  loadAll().then(d=>{
+    if(!d){$('fsub').textContent='Catalogues are unavailable right now. Try again in a moment.';return}
+    $('fsub').textContent=d.rows.length.toLocaleString('en-ZA')+' products from '+d.brands.length+' brands · updated '+ago(d.updated);
+    renderFind();
   });
-  if(!hits.length){const li=document.createElement('li');li.className='pmore';li.textContent='Nothing matches “'+$('cq').value.trim()+'”.';ul.append(li)}
-  else if(hits.length>CONFIG.catalogueShow){const li=document.createElement('li');li.className='pmore';li.textContent='Showing '+CONFIG.catalogueShow+' of '+hits.length+' · search to narrow';ul.append(li)}
+  setTimeout(()=>$('fq').focus(),50);
 }
-$('prods').onclick=openCat;
-$('cq').oninput=renderCat;
-$('cback').onclick=()=>showSheet('detail');
-$('cclose').onclick=closeDetail;
+const nearestOf=brand=>me?STORES.filter(s=>s.brand===brand).map(s=>({s,k:km(me,s)})).sort((a,b)=>a.k-b.k)[0]:null;
+function renderFind(){
+  const ul=$('flist');ul.innerHTML='';if(!ALL)return;
+  const q=$('fq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if(!q.length){ul.append(h('li','empty','Type a product, brand or type, like “creatine” or “whey”. We\'ll show every approved store that sells it, cheapest first.'));return}
+  const T=ALL.types,B=ALL.brands;
+  const hits=ALL.rows.filter(r=>!F.hidden.has(B[r[0]])).filter(r=>{const t=(r[1]+' '+r[2]+' '+T[r[10]]).toLowerCase();return q.every(w=>t.includes(w))});
+  // group the same product across stores: same size and one name's words contain the other's
+  const groups=[];
+  hits.map(r=>{const [w,size='']=r[11].split('|');return{r,w:new Set(w.split(' ').filter(Boolean)),size}})
+    .sort((a,b)=>a.w.size-b.w.size)
+    .forEach(x=>{
+      const sub=(A,Bs)=>[...A].every(t=>Bs.has(t));
+      const g=groups.find(g=>g.size===x.size&&Math.min(g.w.size,x.w.size)>=2&&(sub(g.w,x.w)||sub(x.w,g.w)));
+      if(g)g.items.push(x.r);else groups.push({w:x.w,size:x.size,items:[x.r]});
+    });
+  groups.forEach(g=>{
+    const byBrand={};g.items.forEach(r=>{const b=r[0];if(!byBrand[b]||(r[7]&&!byBrand[b][7])||(r[7]===byBrand[b][7]&&r[4]<byBrand[b][4]))byBrand[b]=r});
+    g.offers=Object.values(byBrand).sort((a,b)=>(b[7]-a[7])||(a[4]-b[4]));
+    g.min=Math.min(...g.offers.filter(r=>r[7]).map(r=>r[4]));g.inStock=g.offers.filter(r=>r[7]).length;
+  });
+  groups.sort((a,b)=>(b.offers.length>1)-(a.offers.length>1)||(b.inStock>0)-(a.inStock>0)||b.offers.length-a.offers.length||a.min-b.min);
+  if(!groups.length){ul.append(h('li','pmore','Nothing matches “'+$('fq').value.trim()+'”.'));return}
+  groups.slice(0,40).forEach(g=>{
+    const top=g.offers[0],li=h('li','grp'),hd=h('div','grp-h');
+    const pi=h('span','pi');if(top[9]){const im=new Image();im.loading='lazy';im.alt='';im.referrerPolicy='no-referrer';im.src=top[9];im.onerror=()=>im.remove();pi.append(im)}
+    const pt=h('span','pt');pt.append(h('b',null,top[1]),h('small',null,[top[2],T[top[10]]].filter(x=>x&&x!=='Other').join(' · ')+(g.offers.length>1?' · '+g.offers.length+' stores':'')));
+    const pp=h('span','pp');
+    if(g.inStock){pp.append(g.offers.length>1?h('i',null,'from'):'',rand(g.min));const mx=Math.max(...g.offers.filter(r=>r[7]).map(r=>r[4]));if(g.offers.length>1&&mx>g.min)pp.append(h('small',null,'up to '+rand(mx)))}
+    else{pp.append(rand(top[4]));pp.append(h('em',null,'Out of stock'))}
+    hd.append(pi,pt,pp);li.append(hd);
+    const ol=h('ul','offers');
+    g.offers.forEach((r,i)=>{
+      const brand=B[r[0]],o=h('li','offer'+(i===0&&r[7]&&g.offers.length>1?' best':'')+(r[7]?'':' out')),a=h('a','oa');a.href=r[8];a.target='_blank';a.rel='noopener';
+      const lg=logoEl(brand);if(lg)a.append(lg);
+      const ot=h('span','ot'),nr=nearestOf(brand);
+      ot.append(h('b',null,brand),h('small',null,(nr?'Nearest: '+nr.s.name+' · '+fmtKm(nr.k):STORES.filter(s=>s.brand===brand).length+' stores')+(r[7]?'':' · out of stock online')));
+      a.append(ot,h('span','op',rand(r[4])));o.append(a);
+      if(nr){const m=h('button','mini');m.type='button';m.setAttribute('aria-label','Show nearest store');m.append(svg(ICON.pin));m.onclick=()=>{openDetail(nr.s);focus([nr.s.lon,nr.s.lat],14)};o.append(m)}
+      o.append(saveBtn({u:r[8],n:r[1],p:r[4],b:brand,i:r[9]}));
+      ol.append(o);
+    });
+    li.append(ol);ul.append(li);
+  });
+  if(groups.length>40)ul.append(h('li','pmore','Showing 40 of '+groups.length+' matches · add a word to narrow'));
+}
+let ft;$('fq').oninput=()=>{clearTimeout(ft);ft=setTimeout(renderFind,120)};
+$('findbtn').onclick=openFind;$('findcta').onclick=openFind;
+
+/* ---------- product type filter ---------- */
+function openTypes(){
+  showSheet('types');const g=$('tgrid');g.innerHTML='';g.append(h('span','empty','Loading product types…'));
+  loadAll().then(d=>{
+    g.innerHTML='';if(!d){g.append(h('span','empty','Catalogues are unavailable right now.'));return}
+    const count=d.types.map((t,ti)=>new Set(d.rows.filter(r=>r[10]===ti&&r[7]).map(r=>r[0])).size);
+    d.types.map((t,i)=>[t,count[i]]).filter(([t,c])=>c&&t!=='Other').sort((a,b)=>a[0].localeCompare(b[0])).forEach(([t,c])=>{
+      const b=h('button','chip'+(F.type===t?' on':''));b.append(t+' ',h('small',null,c+(c>1?' brands':' brand')));
+      b.onclick=()=>{F.type=t;apply();showSheet(mode==='near'?'near':'summary')};g.append(b);
+    });
+  });
+}
+
+/* ---------- saved ---------- */
+function savedBadge(){const n=store_.stores.length+store_.products.length,t=$('tsaved');t.textContent='Saved';if(n){t.append(h('span','n',n))}}
+function renderSaved(){
+  const box=$('savedbody');box.innerHTML='';
+  const ss=store_.stores.map(byId).filter(Boolean);
+  if(!ss.length&&!store_.products.length){box.append(h('p','empty','Nothing saved yet. Tap the bookmark on a store or a product to keep it here. It stays on this phone.'));return}
+  if(ss.length){
+    box.append(h('div','label sec-h','Stores'));const ol=h('ol','list');
+    ss.forEach(s=>{const li=h('li'),b=h('button','nrow');b.type='button';const lg=logoEl(s.brand);if(lg)b.append(lg);
+      const nt=h('span','nt');nt.append(h('span','label',s.brand),h('b',null,s.name));b.append(nt);
+      const st=openState(s.brand);b.append(h('span','nk',me?fmtKm(km(me,s)):(st?st.text:'')));b.append(svg(ICON.chev));
+      b.onclick=()=>{mode='summary';openDetail(s);focus([s.lon,s.lat],14)};li.append(b);ol.append(li)});
+    box.append(ol);
+  }
+  if(store_.products.length){
+    box.append(h('div','label sec-h','Products'));const ul=h('ul','plist');ul.style.maxHeight='min(30vh,260px)';
+    store_.products.forEach(p=>ul.append(productRow({n:p.n,b:p.b,c:'saved '+rand(p.p),p:p.p,mx:0,w:0,s:1,u:p.u,i:p.i},p.b)));
+    box.append(ul);
+  }
+}
+$('tsaved').onclick=()=>{sel=null;renderSaved();showSheet('saved')};
+$('tmap').onclick=()=>{mode='summary';closeDetail()};
+
+/* ---------- 3D store walkthroughs (.glb files linked per store in data/stores.json → "model") ---------- */
+let mvLoaded=null;
+$('d3d').onclick=async()=>{
+  if(!sel||!sel.model)return;
+  $('vtitle').textContent=sel.brand+' · '+sel.name;$('viewer').hidden=false;
+  mvLoaded=mvLoaded||new Promise((ok,no)=>{const s=document.createElement('script');s.type='module';s.src=CONFIG.modelViewer;s.onload=ok;s.onerror=no;document.head.append(s)});
+  await mvLoaded.catch(()=>{});
+  const mv=document.createElement('model-viewer');mv.setAttribute('src',sel.model);mv.setAttribute('camera-controls','');mv.setAttribute('touch-action','pan-y');mv.setAttribute('shadow-intensity','0.6');mv.setAttribute('alt','3D model of '+sel.name);
+  $('vbox').innerHTML='';$('vbox').append(mv);
+};
+$('vclose').onclick=()=>{$('viewer').hidden=true;$('vbox').innerHTML=''};
+
+/* ---------- your location: live dot + accuracy + stores near you ---------- */
+const meData=()=>({type:'FeatureCollection',features:me?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[me.lon,me.lat]}}]:[]});
+function accRadius(){          // accuracy circle in pixels, by zoom (metres → px at this latitude)
+  const lat=me?me.lat:-30,mpp0=156543.03*Math.cos(lat*Math.PI/180);
+  return['interpolate',['exponential',2],['zoom'],0,Math.max(meAcc,1)/mpp0,22,Math.max(meAcc,1)/(mpp0/2**22)];
+}
+function setMe(){
+  if(!map.getSource('me'))return;
+  map.getSource('me').setData(meData());
+  map.setPaintProperty('me-acc','circle-radius',accRadius());
+  if(sel)$('dd').textContent=fmtKm(km(me,sel))+' away';
+}
+function nearest(){return visibleStores().map(s=>({s,k:km(me,s)})).sort((a,b)=>a.k-b.k)}
+function nearMsg(title,sub,retry){$('ntitle').textContent=title;$('nsub').textContent=sub;$('nmsg').hidden=!retry;$('nlist').innerHTML=''}
+function renderNear(){
+  const all=nearest(),list=all.slice(0,CONFIG.nearCount),ol=$('nlist');
+  $('nmsg').hidden=true;$('ntitle').textContent='Stores near you';
+  if(!list.length){nearMsg('No stores to show','Your filters hide every store. Turn some back on to see stores near you.');return}
+  const in10=all.filter(x=>x.k<=10).length;
+  $('nsub').textContent=in10?(in10+(in10>1?' stores':' store')+' within 10 km · closest first'):('Closest is '+fmtKm(list[0].k)+' away');
+  ol.innerHTML='';
+  list.forEach(({s,k})=>{
+    const li=h('li'),b=h('button','nrow');b.type='button';const lg=logoEl(s.brand);if(lg)b.append(lg);
+    const nt=h('span','nt');nt.append(h('span','label',s.brand),h('b',null,s.name));
+    const nk=h('span','nk',fmtKm(k)),st=openState(s.brand);if(st)nk.append(h('small',null,st.open?'Open':'Closed'));
+    b.append(nt,nk,svg(ICON.chev));b.onclick=()=>{openDetail(s);focus([s.lon,s.lat],14)};li.append(b);ol.append(li);
+  });
+}
+function fitNear(){
+  const list=nearest(),pts=[[me.lon,me.lat]];
+  list.slice(0,3).forEach((x,i)=>{if(i===0||x.k<=Math.max(25,list[0].k*2))pts.push([x.s.lon,x.s.lat])});
+  const b=pts.reduce((bb,c)=>bb.extend(c),new maplibregl.LngLatBounds(pts[0],pts[0]));
+  map.fitBounds(b,{padding:pad(),maxZoom:14,duration:900});
+}
+const locBtn=$('loc');let watchId=null,wantFit=false,lastNear=null;
+function startWatch(){
+  if(watchId!=null||!navigator.geolocation)return;
+  locBtn.setAttribute('aria-busy','true');
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    locBtn.removeAttribute('aria-busy');locBtn.setAttribute('aria-pressed','true');
+    me={lat:pos.coords.latitude,lon:pos.coords.longitude};meAcc=pos.coords.accuracy||0;
+    localStorage.setItem('suppo-loc','on');$('ask').hidden=true;
+    setMe();
+    if(wantFit){wantFit=false;if(mode==='near'){renderNear();showSheet(sel?'detail':'near')}if(window.__ready)fitNear();else map.once('load',fitNear)}
+    if(!lastNear||km(lastNear,me)>0.05){lastNear=me;apply()}
+  },err=>{
+    locBtn.removeAttribute('aria-busy');navigator.geolocation.clearWatch(watchId);watchId=null;
+    if(me)return;
+    if(F.dist){F.dist=null;apply()}
+    if(mode!=='near')return;
+    if(err.code===1)nearMsg('Location is off','Allow location for this site in your browser settings, then try again.',true);
+    else nearMsg('Couldn\'t find you','Your location didn\'t come through. Check your signal and try again.',true);
+  },{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+}
+function locate(opts={}){
+  if(!navigator.geolocation){if(!opts.quiet){mode='near';closeDetail();nearMsg('Location unavailable','This browser can\'t share your location.')}return}
+  if(!opts.quiet){mode='near';closeDetail();if(!me)nearMsg('Finding you…','Allow location access when your browser asks.')}
+  wantFit=!opts.quiet||!me;
+  if(me&&!opts.quiet){renderNear();fitNear();wantFit=false}
+  startWatch();
+}
+locBtn.onclick=()=>locate();$('nearcta').onclick=()=>locate();$('nretry').onclick=()=>{watchId=null;locate()};
+$('askyes').onclick=()=>locate();
+$('askno').onclick=()=>{$('ask').hidden=true;localStorage.setItem('suppo-loc','no')};
+async function initLocation(){
+  // already allowed → show you straight away; first visit → friendly prompt card
+  let state='prompt';
+  try{state=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){if(localStorage.getItem('suppo-loc')==='on')state='granted'}
+  if(state==='granted'){wantFit=true;startWatch()}
+  else if(state==='prompt'&&localStorage.getItem('suppo-loc')!=='no'&&navigator.geolocation)$('ask').hidden=false;
+}
+
+/* ---------- tooltip ---------- */
 const tip=$('tip');
-function showTip(f){
-  const p=f.properties,pt=map.project(f.geometry.coordinates);
-  $('tb').textContent=p.brand;$('ts').textContent=p.store;$('ta').textContent=p.addr;
-  const w=tip.offsetWidth;tip.style.left=Math.min(Math.max(pt.x,w/2+8),innerWidth-w/2-8)+'px';tip.style.top=pt.y+'px';tip.classList.add('on');
-}
+function showTip(f){const p=f.properties,pt=map.project(f.geometry.coordinates);$('tb').textContent=p.brand;$('ts').textContent=p.store;$('ta').textContent=p.addr;const w=tip.offsetWidth;tip.style.left=Math.min(Math.max(pt.x,w/2+8),innerWidth-w/2-8)+'px';tip.style.top=pt.y+'px';tip.classList.add('on')}
 const hideTip=()=>tip.classList.remove('on');
-map.on('load',()=>{
-  for(const [id,props] of Object.entries(CONFIG.basemapTweaks||{})){
-    if(!map.getLayer(id))continue;
-    for(const [k,v] of Object.entries(props)){try{map.setPaintProperty(id,k,v)}catch(e){}}
-  }
-  for(const l of map.getStyle().layers){
-    if(l.type==='symbol'){try{map.setPaintProperty(l.id,'text-color',CONFIG.basemapLabelColor);map.setPaintProperty(l.id,'text-halo-color',CONFIG.basemapLabelHalo)}catch(e){}}
-  }
+
+/* ---------- load data, then draw ---------- */
+const dataReady=Promise.all([
+  getJSON(CONFIG.storesUrl),
+  getJSON(CONFIG.brandsUrl).catch(()=>({brands:{}})),
+]).then(([st,br])=>{
+  STORES=st.stores.map(s=>({...s,id:slug(s.brand+' '+s.name)}));
+  BRANDS=[...new Set(STORES.map(s=>s.brand))];
+  INFO=br.brands||{};
+  apply();savedBadge();
+});
+map.on('load',async()=>{
+  for(const [id,props] of Object.entries(CONFIG.basemapTweaks||{})){if(!map.getLayer(id))continue;for(const [k,v] of Object.entries(props)){try{map.setPaintProperty(id,k,v)}catch(e){}}}
+  for(const l of map.getStyle().layers){if(l.type==='symbol'){try{map.setPaintProperty(l.id,'text-color',CONFIG.basemapLabelColor);map.setPaintProperty(l.id,'text-halo-color',CONFIG.basemapLabelHalo)}catch(e){}}}
+  await dataReady;
   const P=CONFIG.pin,C=CONFIG.cluster,R=C.radiusSteps;
   map.addSource('stores',{type:'geojson',data:fc(),cluster:true,clusterRadius:CONFIG.clusterRadiusPx,clusterMaxZoom:CONFIG.clusterMaxZoom});
   map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addSource('me',{type:'geojson',data:meData()});
   const cl=['has','point_count'],pt=['!',['has','point_count']];
   const step=(a,b,c)=>['step',['get','point_count'],a,5,b,12,c];
+  map.addLayer({id:'me-acc',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-opacity':.07,'circle-stroke-color':CONFIG.me.color,'circle-stroke-opacity':.18,'circle-stroke-width':1,'circle-radius':accRadius(),'circle-pitch-alignment':'map'}});
   map.addLayer({id:'cl-halo',type:'circle',source:'stores',filter:cl,paint:{'circle-color':C.color,'circle-opacity':C.haloOpacity,'circle-radius':step(R[0]+9,R[1]+10,R[2]+11)}});
   map.addLayer({id:'cl',type:'circle',source:'stores',filter:cl,paint:{'circle-color':C.color,'circle-stroke-color':C.stroke,'circle-stroke-width':2.5,'circle-radius':step(R[0],R[1],R[2])}});
   map.addLayer({id:'cl-n',type:'symbol',source:'stores',filter:cl,layout:{'text-field':['get','point_count_abbreviated'],'text-font':C.textFont,'text-size':13,'text-allow-overlap':true},paint:{'text-color':C.text}});
   map.addLayer({id:'pin-halo',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-opacity':P.haloOpacity,'circle-radius':['interpolate',['linear'],['zoom'],4,P.haloRadius[0],10,P.haloRadius[1],15,P.haloRadius[2]]}});
   map.addLayer({id:'pin',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-stroke-color':P.stroke,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,P.radius[0],10,P.radius[1],15,P.radius[2]]}});
   map.addLayer({id:'pin-cap',type:'symbol',source:'stores',filter:pt,minzoom:P.captionFromZoom,layout:{'text-field':['get','cap'],'text-font':['Montserrat Medium','Open Sans Regular','Noto Sans Regular'],'text-size':11,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#14141A','text-halo-color':'rgba(255,255,255,.95)','text-halo-width':1.6}});
-  map.addSource('me',{type:'geojson',data:meData()});
-  map.addLayer({id:'me-halo',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-opacity':.14,'circle-radius':18}});
+  map.addLayer({id:'me-halo',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-opacity':.14,'circle-radius':16}});
   map.addLayer({id:'me',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-stroke-color':'#FFFFFF','circle-stroke-width':3,'circle-radius':7}});
   map.addLayer({id:'sel-ring',type:'circle',source:'sel',paint:{'circle-color':'rgba(0,0,0,0)','circle-stroke-color':P.selected,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,10,10,12,15,16]}});
   const cur=v=>map.getCanvas().style.cursor=v;
@@ -425,100 +838,18 @@ map.on('load',()=>{
   map.on('mouseleave','pin',()=>{cur('');hideTip()});
   map.on('mousemove','pin',e=>{if(matchMedia('(hover:hover)').matches)showTip(e.features[0])});
   let hit=false;
-  map.on('click','pin',e=>{hit=true;hideTip();const f=e.features[0];openDetail(f.properties);focus(f.geometry.coordinates)});
+  map.on('click','pin',e=>{hit=true;hideTip();const f=e.features[0];openDetail({id:f.properties.id});focus(f.geometry.coordinates)});
   map.on('mouseenter','cl',()=>cur('pointer'));map.on('mouseleave','cl',()=>cur(''));
-  map.on('click','cl',async e=>{
-    hit=true;const f=e.features[0];
-    const z=await map.getSource('stores').getClusterExpansionZoom(f.properties.cluster_id);
-    map.easeTo({center:f.geometry.coordinates,zoom:z+.4,duration:600});
-  });
+  map.on('click','cl',async e=>{hit=true;const f=e.features[0];const z=await map.getSource('stores').getClusterExpansionZoom(f.properties.cluster_id);map.easeTo({center:f.geometry.coordinates,zoom:z+.4,duration:600})});
   map.on('click',()=>{if(hit){hit=false;return}if(sel)closeDetail()});
   map.on('zoomstart',hideTip);map.on('dragstart',hideTip);
+  if(me)setMe();
   window.__ready=true;
 });
 map.on('idle',()=>{window.__idle=true});
-
-/* ---------- stores near me ---------- */
-let me=null;                              // {lat,lon} once located
-function km(a,b){                         // straight-line (haversine) distance in km
-  const r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;
-  const h=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;
-  return 12742*Math.asin(Math.sqrt(h));
-}
-function fmtKm(k){
-  if(k<1)return Math.max(10,Math.round(k*100)*10)+' m';
-  if(k<10)return k.toFixed(1)+' km';
-  return Math.round(k).toLocaleString('en-ZA')+' km';
-}
-const meData=()=>({type:'FeatureCollection',features:me?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[me.lon,me.lat]}}]:[]});
-function nearest(){
-  return STORES.filter(s=>!hidden.has(s[0])).map(s=>{const p=feat(s).properties;p.km=km(me,p);return p}).sort((a,b)=>a.km-b.km);
-}
-function pad(){                           // keep fitted points clear of the floating UI
-  if(!mobile())return{top:120,bottom:120,left:document.querySelector('.bottom').getBoundingClientRect().right+64,right:120};
-  const t=document.querySelector('.top').getBoundingClientRect().bottom+24;
-  let b=innerHeight-document.querySelector('.bottom').getBoundingClientRect().top+24;
-  if(innerHeight-t-b<120)b=Math.max(24,innerHeight-t-120);
-  return{top:t,bottom:b,left:40,right:40};
-}
-function focus(c){
-  const p=pad();
-  map.easeTo({center:c,duration:500,offset:[(p.left-p.right)/2,(p.top-p.bottom)/2]});
-}
-function nearMsg(title,sub,retry){
-  $('ntitle').textContent=title;$('nsub').textContent=sub;
-  $('nmsg').hidden=!retry;$('nlist').innerHTML='';
-}
-function renderNear(){
-  const all=nearest(),list=all.slice(0,CONFIG.nearCount),ol=$('nlist');
-  $('nmsg').hidden=true;$('ntitle').textContent='Stores near you';
-  if(!list.length){nearMsg('No stores to show','Every brand is filtered out. Turn a brand back on to see stores near you.');return}
-  const in10=all.filter(p=>p.km<=10).length;
-  $('nsub').textContent=in10?(in10+(in10>1?' stores':' store')+' within 10 km · closest first'):('Closest is '+fmtKm(list[0].km)+' away');
-  ol.innerHTML='';
-  list.forEach(p=>{
-    const li=document.createElement('li'),b=document.createElement('button');
-    b.className='nrow';b.type='button';
-    b.innerHTML='<span class="nt"><span class="label"></span><b></b></span><span class="nk"></span><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
-    b.querySelector('.label').textContent=p.brand;b.querySelector('b').textContent=p.store;b.querySelector('.nk').textContent=fmtKm(p.km);
-    b.onclick=()=>{openDetail(p);focus([p.lon,p.lat])};
-    li.append(b);ol.append(li);
-  });
-}
-function fitNear(){
-  const list=nearest(),pts=[[me.lon,me.lat]];
-  // show you plus the closest few; if the closest is far away, just you and that one
-  list.slice(0,3).forEach((p,i)=>{if(i===0||p.km<=Math.max(25,list[0].km*2))pts.push([p.lon,p.lat])});
-  const b=pts.reduce((bb,c)=>bb.extend(c),new maplibregl.LngLatBounds(pts[0],pts[0]));
-  map.fitBounds(b,{padding:pad(),maxZoom:14,duration:900});
-}
-function setMe(){
-  if(!map.getSource('me')){map.once('load',setMe);return}
-  map.getSource('me').setData(meData());
-  if(sel)openDetail(sel);                 // refresh distance on an open store
-}
-const locBtn=$('loc');
-function locate(){
-  mode='near';closeDetail();
-  if(!navigator.geolocation){nearMsg('Location unavailable','This browser can\'t share your location.');return}
-  if(!me)nearMsg('Finding you…','Allow location access when your browser asks.');
-  locBtn.setAttribute('aria-busy','true');
-  navigator.geolocation.getCurrentPosition(pos=>{
-    locBtn.removeAttribute('aria-busy');locBtn.setAttribute('aria-pressed','true');
-    me={lat:pos.coords.latitude,lon:pos.coords.longitude};
-    setMe();
-    if(mode==='near'){renderNear();showSheet(sel?'detail':'near')}
-    if(window.__ready)fitNear();else map.once('load',fitNear);
-  },err=>{
-    locBtn.removeAttribute('aria-busy');
-    if(me)return;                         // keep the last known position
-    if(err.code===1)nearMsg('Location is off','Allow location for this site in your browser settings, then try again.',true);
-    else nearMsg('Couldn\'t find you','Your location didn\'t come through. Check your signal and try again.',true);
-  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
-}
-locBtn.onclick=locate;$('nearcta').onclick=locate;$('nretry').onclick=locate;
-$('nclose').onclick=()=>{mode='summary';showSheet('summary')};
-apply();
+setInterval(()=>{if(F.open)apply();if(sel&&!$('detail').hidden)openDetail(sel)},60000);   // open/closed changes with the clock
+initLocation();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>

@@ -18,7 +18,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: writes-to-main
+  group: brand-info
   cancel-in-progress: false
 
 jobs:
