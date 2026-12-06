@@ -156,6 +156,36 @@ async function magento(base, rb) {
   return null;
 }
 
+/* ---------- Server-rendered listing pages (e.g. Supplement World /all-products, Magento 1) ---------- */
+async function listing(base, rb) {
+  const path0 = '/all-products';
+  if (!rb.allowed(path0)) return null;
+  const byUrl = new Map();
+  for (let page = 1; page <= 80 && byUrl.size < MAX_PRODUCTS; page++) {
+    const r = await get(`${base}${path0}${page > 1 ? '?p=' + page : ''}`, { timeout: 30000 });
+    if (!r.ok || typeof r.body !== 'string') break;
+    const before = byUrl.size;
+    // each card: product-image link (url, title, img) … product-price-ID … stock text
+    const cards = r.body.split(/<a\s+href="(?=[^"]+"\s+title="[^"]*"\s+class="product-image")/).slice(1);
+    for (const c of cards) {
+      const url = c.slice(0, c.indexOf('"'));
+      const name = clean((c.match(/title="([^"]*)"/) || [])[1]);
+      const img = (c.match(/<img[^>]+src="([^"]+)"/) || [])[1] || null;
+      const all = [...c.slice(0, 6000).matchAll(/R\s?([\d,]+\.\d{2})/g)].map(m => num(m[1]));
+      const oldP = num((c.match(/old-price[^>]*>[\s\S]{0,200}?R\s?([\d,]+\.\d{2})/) || [])[1]);
+      const price = num((c.match(/(?:special-price|product-price-\d+)[^>]*>[\s\S]{0,200}?R\s?([\d,]+\.\d{2})/) || [])[1]) || all[0];
+      if (!name || !price || byUrl.has(url)) continue;
+      const stockTxt = (c.match(/data-sw-stock-id[^>]*>([^<]*)/) || [])[1] || '';
+      byUrl.set(url, { name, brand: '', cat: '', price, max: price, was: oldP && oldP > price ? oldP : null,
+        from: /sw-price-from|>\s*From\s*</i.test(c.slice(0, 6000)), stock: !/out of stock|sold out/i.test(stockTxt), url, img });
+    }
+    if (byUrl.size === before) break;                   // page added nothing new: past the last page
+    await sleep(DELAY_MS);
+  }
+  const out = [...byUrl.values()].map(p => { const { from, ...rest } = p; return from ? { ...rest, max: -1 } : rest; });   // -1: has options, top price unknown
+  return out.length ? { platform: 'listing pages', products: out } : null;
+}
+
 /* ---------- Plain JS data file (e.g. Doorman: js/products.js with DNC.products = [...]) ---------- */
 // Read as text and converted to JSON; the site's code is never executed.
 async function jsData(base, rb) {
@@ -175,10 +205,29 @@ async function jsData(base, rb) {
     const out = arr.filter(p => p && p.name && num(p.price)).map(p => ({
       name: clean(p.name), brand: clean(p.brand), cat: pickCat([p.category]), price: num(p.price), max: num(p.price),
       was: num(p.was || p.regular_price || p.compare_at), stock: p.inStock !== false && p.stock !== 0 && p.available !== false,
-      url: `${base}/shop.html#${encodeURIComponent(p.id || '')}`,
+      id: p.id, url: `${base}/product.html?id=${encodeURIComponent(p.id || '')}`,
       img: p.image ? new URL(asset + p.image, base + '/').href : null,
     }));
-    if (out.length) return { platform: 'site data file', products: out };
+    if (!out.length) continue;
+    // Live price and stock per product, if the site has a product API (/api/products/<id>)
+    let live = 0, fails = 0;
+    for (const p of out) {
+      if (!p.id || fails >= 3 || !rb.allowed('/api/products/')) break;
+      const r = await get(`${base}/api/products/${encodeURIComponent(p.id)}`, { json: true, timeout: 12000 });
+      await sleep(150);
+      const d = r.ok && (r.body?.product ?? r.body?.data?.product ?? r.body?.data ?? r.body);
+      if (!d || typeof d !== 'object') { fails++; continue; }
+      fails = 0; live++;
+      const vs = Array.isArray(d.variants) ? d.variants : [];
+      const prices = vs.map(v => v.price_cents != null ? v.price_cents / 100 : num(v.price)).filter(Boolean);
+      if (prices.length) { p.price = Math.min(...prices); p.max = Math.max(...prices); }
+      else if (num(d.price)) p.price = p.max = num(d.price);
+      if (vs.length) p.stock = vs.some(v => Number(v.available) > 0 || v.available === true);
+      else if (d.available != null || d.in_stock != null || d.stock != null) p.stock = Number(d.available ?? d.in_stock ?? d.stock) > 0 || d.in_stock === true;
+    }
+    log(`    ${base}: live price/stock for ${live} of ${out.length} products`);
+    out.forEach(p => delete p.id);
+    return { platform: live ? 'site data + live API' : 'site data file', products: out };
   }
   return null;
 }
@@ -267,7 +316,7 @@ async function brand(name, candidates) {
     if (!home.ok) { tried.push(`${cand}: ${home.status || home.error}`); continue; }
     const base = new URL(home.url).origin;                // follow redirects (www, .com, etc.)
     const rb = await robots(base);
-    for (const fn of [shopify, woo, magento, jsData, pages]) {
+    for (const fn of [shopify, woo, magento, jsData, listing, pages]) {
       const res = await fn(base, rb).catch(e => { tried.push(`${base} ${fn.name}: ${e.message}`); return null; });
       if (res?.products.length) return { ...res, source: base, tried };
     }
@@ -277,12 +326,12 @@ async function brand(name, candidates) {
 }
 
 function pack(name, res) {
-  // compact rows: [name, productBrand, category, price, maxPrice|0, wasPrice|0, inStock 1/0, url, img]
+  // compact rows: [name, productBrand, category, price, maxPrice (0 = single price, -1 = "from", top unknown), wasPrice|0, inStock 1/0, url, img]
   const seen = new Set();
   const rows = res.products
     .filter(p => p.name && p.price && !seen.has(p.url) && seen.add(p.url))
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map(p => [p.name, p.brand || '', p.cat || '', p.price, p.max > p.price ? p.max : 0, p.was || 0, p.stock ? 1 : 0, p.url, p.img || '']);
+    .map(p => [p.name, p.brand || '', p.cat || '', p.price, p.max > p.price || p.max === -1 ? p.max : 0, p.was || 0, p.stock ? 1 : 0, p.url, p.img || '']);
   return { brand: name, source: res.source, platform: res.platform, updated: new Date().toISOString(), count: rows.length, products: rows };
 }
 
