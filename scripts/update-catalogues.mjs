@@ -59,7 +59,15 @@ async function robots(base) {
 }
 
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
-const clean = s => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#0?39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const ENT = { amp: '&', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', reg: '®', trade: '™', copy: '©' };
+const clean = s => String(s ?? '').replace(/<[^>]+>/g, '')
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
+  .replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? m)
+  .replace(/\s+/g, ' ').trim();
+// first real category, skipping promo/housekeeping ones
+const JUNK_CAT = /sale|special|black friday|deal|promo|clearance|brands?$|uncategori|new arrivals?|best ?sellers?|featured|all products|shop/i;
+const pickCat = names => clean(names.map(clean).find(n => n && !JUNK_CAT.test(n)) || '');
 
 /* ---------- Shopify ---------- */
 async function shopify(base, rb) {
@@ -77,7 +85,7 @@ async function shopify(base, rb) {
       let img = p.images?.[0]?.src || null;
       if (img) img += (img.includes('?') ? '&' : '?') + 'width=160';
       out.push({
-        name: clean(p.title), brand: clean(p.vendor), cat: clean(p.product_type),
+        name: clean(p.title), brand: clean(p.vendor), cat: pickCat([p.product_type, ...(p.tags || [])]),
         price: Math.min(...prices), max: Math.max(...prices), was: was > Math.min(...prices) ? was : null,
         stock: avail.length > 0, url: base + '/products/' + p.handle, img,
       });
@@ -106,7 +114,7 @@ async function woo(base, rb) {
       const hi = pr.price_range ? num(pr.price_range.max_amount) / d : price;
       const reg = num(pr.regular_price) != null ? num(pr.regular_price) / d : null;
       out.push({
-        name: clean(p.name), brand: clean((p.brands || [])[0]?.name), cat: clean((p.categories || [])[0]?.name),
+        name: clean(p.name), brand: clean((p.brands || [])[0]?.name), cat: pickCat((p.categories || []).map(c => c.name)),
         price: lo || price, max: hi || price, was: reg && reg > price ? reg : null,
         stock: p.is_in_stock !== false, url: p.permalink, img: p.images?.[0]?.thumbnail || p.images?.[0]?.src || null,
       });
@@ -134,7 +142,7 @@ async function magento(base, rb) {
         const mn = p.price_range?.minimum_price, price = num(mn?.final_price?.value); if (!price) continue;
         const reg = num(mn?.regular_price?.value), hi = num(p.price_range?.maximum_price?.final_price?.value);
         out.push({
-          name: clean(p.name), brand: '', cat: clean(p.categories?.slice(-1)[0]?.name),
+          name: clean(p.name), brand: '', cat: pickCat((p.categories || []).map(c => c.name).reverse()),
           price, max: hi || price, was: reg && reg > price ? reg : null, stock: p.stock_status !== 'OUT_OF_STOCK',
           url: p.canonical_url ? new URL(p.canonical_url, base + '/').href : `${base}/${p.url_key}${p.url_suffix ?? '.html'}`,
           img: p.small_image?.url || null,
@@ -196,6 +204,7 @@ function productFromLd(html, url) {
 }
 async function pages(base, rb) {
   const urls = (await sitemapUrls(base, rb)).slice(0, MAX_PAGE_FETCHES);
+  log(`    ${base}: sitemap gave ${urls.length} candidate product pages${urls[0] ? ' e.g. ' + urls[0] : ''}`);
   if (!urls.length) return null;
   const out = [];
   for (const u of urls) {
@@ -216,8 +225,11 @@ function hints(html) {
     woocommerce: /woocommerce/i, wordpress: /wp-content/i, opencart: /route=product/i, prestashop: /prestashop/i, bigcommerce: /bigcommerce/i,
     takealot: /takealot\.com/i, 'parked/for sale': /domain (is )?for sale|parked|buy this domain/i, prices: /R\s?\d{2,5}[.,]\d{2}/ };
   const found = Object.entries(tells).filter(([, re]) => re.test(html)).map(([k]) => k);
+  const links = [...new Set([...html.matchAll(/<a[^>]+href=["'](\/[^"'#?]{2,80})/gi)].map(m => m[1]))].slice(0, 10);
+  const scripts = [...html.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(m => m[1].replace(/^https?:\/\//, '').slice(0, 60)).slice(0, 6);
+  const extra = ` | links: ${links.join(' ') || 'none'} | scripts: ${scripts.join(' ') || 'none'}`;
   const hosts = [...new Set([...html.matchAll(/<script[^>]+src=["']https?:\/\/([^/"']+)/gi)].map(m => m[1]))].slice(0, 6);
-  return `title "${title}"${hosts.length ? ', scripts from ' + hosts.join(' ') : ''}${gen ? `, generator "${gen}"` : ''}${found.length ? ', signs: ' + found.join(' ') : ''}, ${html.length} bytes`;
+  return `title "${title}"${hosts.length ? ', scripts from ' + hosts.join(' ') : ''}${gen ? `, generator "${gen}"` : ''}${found.length ? ', signs: ' + found.join(' ') : ''}, ${html.length} bytes${extra}`;
 }
 
 /* ---------- run ---------- */
