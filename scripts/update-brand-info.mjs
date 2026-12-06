@@ -123,6 +123,7 @@ const phones = text => [...new Set([...text.matchAll(/(?:\+27|\b0)\s?\(?\d{2}\)?
 
 /* ---------- run ---------- */
 const sources = JSON.parse(await readFile(new URL('./sources.json', import.meta.url), 'utf8'));
+const fallbacks = JSON.parse(await readFile(new URL('./brand-fallbacks.json', import.meta.url), 'utf8').catch(() => '{}'));
 const overrides = JSON.parse(await readFile(new URL('./brand-overrides.json', import.meta.url), 'utf8').catch(() => '{}'));
 const prev = JSON.parse(await readFile(path.join(DATA, 'brands.json'), 'utf8').catch(() => '{"brands":{}}'));
 await mkdir(LOGOS, { recursive: true }); await mkdir(DATA, { recursive: true });
@@ -178,6 +179,8 @@ for (const [name, sites] of Object.entries(sources)) {
   const old = prev.brands?.[name] || {};
   const merged = { ...info };
   for (const k of Object.keys(info)) if (merged[k] == null && old[k] != null) merged[k] = old[k];   // keep last known
+  for (const [k, v] of Object.entries(fallbacks[name] || {})) if (merged[k] == null) merged[k] = v;   // hand-found, only if still missing
+  if (fallbacks[name]?.hours && merged.hours === fallbacks[name].hours) merged.hoursPage = fallbacks[name].hoursPage;
   Object.assign(merged, overrides[name] || {});
   result.brands[name] = merged;
   log(`    site ${merged.site || '–'} | phone ${merged.phone || '–'} | whatsapp ${merged.whatsapp || '–'} | logo ${merged.logo || '–'}`);

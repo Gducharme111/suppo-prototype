@@ -1,0 +1,7 @@
+{
+ "_note": "Used only where the brand's own website gives nothing readable. Looked up by hand (Dec 2026); the bot's own findings win as soon as it can read them. brand-overrides.json (if present) wins over everything.",
+ "Doorman Nutrition": {"hours": {"mon":[["09:30","18:00"]],"tue":[["09:30","18:00"]],"wed":[["09:30","18:00"]],"thu":[["09:30","18:00"]],"fri":[["09:30","18:00"]],"sat":[["09:30","16:30"]],"sun":[["09:30","16:00"]]}, "hoursPage": "https://doormannutrition.co.za/contact-us/"},
+ "Supplement World": {"site": "https://supplementworld.co.za", "phone": "+27870126170", "hours": {"mon":[["08:00","16:00"]],"tue":[["08:00","16:00"]],"wed":[["08:00","16:00"]],"thu":[["08:00","16:00"]],"fri":[["08:00","16:00"]],"sat":[],"sun":[]}, "hoursPage": "https://www.supplementworld.co.za/contacts"},
+ "PNS": {"phone": "+27744989261", "hours": {"mon":[["09:00","19:00"]],"tue":[["09:00","19:00"]],"wed":[["09:00","19:00"]],"thu":[["09:00","19:00"]],"fri":[["09:00","19:00"]],"sat":[["09:00","19:00"]],"sun":[["09:00","17:00"]]}, "hoursPage": "https://blueroutemall.co.za/stores/store-list/pns/"},
+ "HealthTwin": {"site": "https://www.healthtwin.co.za", "phone": "+27674189884", "hours": {"mon":[["09:00","18:00"]],"tue":[["09:00","18:00"]],"wed":[["09:00","18:00"]],"thu":[["09:00","18:00"]],"fri":[["09:00","18:00"]],"sat":[["08:30","16:00"]],"sun":[["09:00","14:00"]]}, "hoursPage": "https://www.healthtwin.co.za/pages/visit-our-store"}
+}

@@ -10,6 +10,7 @@ on:
     paths:
       - 'scripts/update-brand-info.mjs'
       - 'scripts/brand-overrides.json'
+      - 'scripts/brand-fallbacks.json'
       - 'scripts/lib.mjs'
       - '.github/workflows/brand-info.yml'
 
