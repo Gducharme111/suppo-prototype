@@ -126,7 +126,7 @@ async function sitemapUrls(base, rb) {
     const r = await get(sm, { timeout: 15000 }); if (!r.ok || typeof r.body !== 'string') continue;
     for (const [, loc] of r.body.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([^<\]]+?)(?:\]\]>)?\s*<\/loc>/g)) {
       if (/\.xml(\?|$)/i.test(loc)) { if (/product|sitemap_index|sitemap\.xml/i.test(loc)) queue.push(loc); }
-      else if (/\/(product|products|shop|p)\//i.test(loc) && rb.allowed(new URL(loc).pathname)) urls.add(loc);
+      else if (/\/(product|products|product-page|shop|p|item)\//i.test(loc) && rb.allowed(new URL(loc).pathname)) urls.add(loc);
     }
   }
   return [...urls];
@@ -169,6 +169,18 @@ async function pages(base, rb) {
   return out.length ? { platform: 'product pages', products: out } : null;
 }
 
+/* ---------- what a site is, when we can't read it (shown in the run log) ---------- */
+function hints(html) {
+  if (typeof html !== 'string') return 'no html';
+  const title = clean((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]).slice(0, 70);
+  const gen = (html.match(/<meta[^>]+name=["']generator["'][^>]+content=["']([^"']+)/i) || [])[1];
+  const tells = { wix: /wixstatic|wix\.com/i, squarespace: /squarespace/i, magento: /mage\/|magento/i, shopify: /cdn\.shopify/i,
+    woocommerce: /woocommerce/i, wordpress: /wp-content/i, opencart: /route=product/i, prestashop: /prestashop/i, bigcommerce: /bigcommerce/i,
+    takealot: /takealot\.com/i, 'parked/for sale': /domain (is )?for sale|parked|buy this domain/i, prices: /R\s?\d{2,5}[.,]\d{2}/ };
+  const found = Object.entries(tells).filter(([, re]) => re.test(html)).map(([k]) => k);
+  return `title "${title}"${gen ? `, generator "${gen}"` : ''}${found.length ? ', signs: ' + found.join(' ') : ''}, ${html.length} bytes`;
+}
+
 /* ---------- run ---------- */
 async function brand(name, candidates) {
   const tried = [];
@@ -181,7 +193,7 @@ async function brand(name, candidates) {
       const res = await fn(base, rb).catch(e => { tried.push(`${base} ${fn.name}: ${e.message}`); return null; });
       if (res?.products.length) return { ...res, source: base, tried };
     }
-    tried.push(`${base}: site loads but no readable product catalogue`);
+    tried.push(`${base}: site loads but no readable product catalogue — ${hints(home.body)}`);
   }
   return { platform: null, products: [], source: null, tried };
 }
