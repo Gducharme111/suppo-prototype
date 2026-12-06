@@ -1,19 +1,13 @@
 {
-  "_note": "Websites the catalogue bot tries for each approved brand, in order. Add or fix a URL here; everything else is automatic. Brand names must match the store list in index.html.",
+  "_note": "Websites the catalogue bot tries for each approved brand, in order. Add or fix a URL here; everything else is automatic. Brand names must match the store list in index.html. An empty list means no website is known yet.",
   "Muscle Medz": [
-    "https://musclemedz.co.za",
-    "https://musclemedzsa.co.za",
-    "https://www.musclemedz.com",
-    "https://muscle-medz.co.za"
+    "https://musclemedz.co.za"
   ],
   "Xtreme Nutrition": [
     "https://xtremenutrition.co.za"
   ],
   "Doorman Nutrition": [
-    "https://doormannutrition.co.za",
-    "https://doormannutrition.com",
-    "https://doorman.co.za",
-    "https://doormansupplements.co.za"
+    "https://doormannutrition.co.za"
   ],
   "Muscle Mecca": [
     "https://musclemeccasa.co.za",
@@ -23,34 +17,17 @@
     "https://www.psychoskull.co.za"
   ],
   "Supplement World": [
-    "https://supplementworld.co.za",
-    "https://www.supplementworldsa.co.za",
-    "https://supplementworld.com"
+    "https://supplementworld.co.za"
   ],
   "Nutrition Rage": [
-    "https://nutritionrage.com",
-    "https://nutrition-rage.co.za",
-    "https://nutritionragesa.co.za",
-    "https://shop.nutritionrage.co.za"
+    "https://nutritionrage.com"
   ],
   "Fitness Empire": [
     "https://fitnessempire.co.za"
   ],
   "HealthTwin": [
-    "https://healthtwin.co.za",
-    "https://www.healthtwin.co.za",
-    "https://healthtwin.com",
-    "https://health-twin.co.za"
+    "https://healthtwin.co.za"
   ],
-  "PNS": [
-    "https://www.pns.co.za",
-    "https://pnsnutrition.co.za",
-    "https://pns-sa.co.za"
-  ],
-  "Chrome Supplements": [
-    "https://chromesupplements.com",
-    "https://chrome-supplements.co.za",
-    "https://chromesupps.co.za",
-    "https://chromesupplementssa.co.za"
-  ]
+  "PNS": [],
+  "Chrome Supplements": []
 }

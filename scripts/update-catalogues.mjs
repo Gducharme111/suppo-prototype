@@ -117,6 +117,37 @@ async function woo(base, rb) {
   return out.length ? { platform: 'woocommerce', products: out } : null;
 }
 
+/* ---------- Magento 2 (public storefront GraphQL) ---------- */
+async function magento(base, rb) {
+  if (!rb.allowed('/graphql')) return null;
+  const fields = `total_count page_info{total_pages} items{ name url_key url_suffix canonical_url stock_status
+    small_image{url} categories{name} price_range{ minimum_price{ regular_price{value} final_price{value} } maximum_price{ final_price{value} } } }`;
+  const filters = ['filter:{price:{from:"0.01"}}', 'search:"a"', 'filter:{name:{match:"a"}}'];
+  for (const f of filters) {
+    const out = [];
+    for (let page = 1; page <= 60 && out.length < MAX_PRODUCTS; page++) {
+      const q = `{products(${f},pageSize:100,currentPage:${page}){${fields}}}`;
+      const r = await get(`${base}/graphql?query=${encodeURIComponent(q)}`, { json: true, timeout: 30000 });
+      const d = r.ok && r.body?.data?.products;
+      if (!d?.items) break;
+      for (const p of d.items) {
+        const mn = p.price_range?.minimum_price, price = num(mn?.final_price?.value); if (!price) continue;
+        const reg = num(mn?.regular_price?.value), hi = num(p.price_range?.maximum_price?.final_price?.value);
+        out.push({
+          name: clean(p.name), brand: '', cat: clean(p.categories?.slice(-1)[0]?.name),
+          price, max: hi || price, was: reg && reg > price ? reg : null, stock: p.stock_status !== 'OUT_OF_STOCK',
+          url: p.canonical_url ? new URL(p.canonical_url, base + '/').href : `${base}/${p.url_key}${p.url_suffix ?? '.html'}`,
+          img: p.small_image?.url || null,
+        });
+      }
+      if (page >= (d.page_info?.total_pages || 1)) break;
+      await sleep(DELAY_MS);
+    }
+    if (out.length) return { platform: 'magento', products: out };
+  }
+  return null;
+}
+
 /* ---------- Fallback: sitemap + schema.org Product on each page ---------- */
 async function sitemapUrls(base, rb) {
   const seen = new Set(), urls = new Set();
@@ -127,6 +158,13 @@ async function sitemapUrls(base, rb) {
     for (const [, loc] of r.body.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([^<\]]+?)(?:\]\]>)?\s*<\/loc>/g)) {
       if (/\.xml(\?|$)/i.test(loc)) { if (/product|sitemap_index|sitemap\.xml/i.test(loc)) queue.push(loc); }
       else if (/\/(product|products|product-page|shop|p|item)\//i.test(loc) && rb.allowed(new URL(loc).pathname)) urls.add(loc);
+    }
+  }
+  if (!urls.size) {                                   // e.g. Magento: products live at /name.html
+    for (const sm of seen) {
+      const r = await get(sm, { timeout: 15000 }); if (!r.ok || typeof r.body !== 'string') continue;
+      for (const [, loc] of r.body.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g))
+        if (/\.html?$/i.test(loc) && rb.allowed(new URL(loc).pathname)) urls.add(loc);
     }
   }
   return [...urls];
@@ -174,11 +212,12 @@ function hints(html) {
   if (typeof html !== 'string') return 'no html';
   const title = clean((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]).slice(0, 70);
   const gen = (html.match(/<meta[^>]+name=["']generator["'][^>]+content=["']([^"']+)/i) || [])[1];
-  const tells = { wix: /wixstatic|wix\.com/i, squarespace: /squarespace/i, magento: /mage\/|magento/i, shopify: /cdn\.shopify/i,
+  const tells = { wix: /wixstatic|wix\.com/i, squarespace: /squarespace/i, magento: /\/static\/version\d|Magento_|mage-init/i, shopify: /cdn\.shopify/i,
     woocommerce: /woocommerce/i, wordpress: /wp-content/i, opencart: /route=product/i, prestashop: /prestashop/i, bigcommerce: /bigcommerce/i,
     takealot: /takealot\.com/i, 'parked/for sale': /domain (is )?for sale|parked|buy this domain/i, prices: /R\s?\d{2,5}[.,]\d{2}/ };
   const found = Object.entries(tells).filter(([, re]) => re.test(html)).map(([k]) => k);
-  return `title "${title}"${gen ? `, generator "${gen}"` : ''}${found.length ? ', signs: ' + found.join(' ') : ''}, ${html.length} bytes`;
+  const hosts = [...new Set([...html.matchAll(/<script[^>]+src=["']https?:\/\/([^/"']+)/gi)].map(m => m[1]))].slice(0, 6);
+  return `title "${title}"${hosts.length ? ', scripts from ' + hosts.join(' ') : ''}${gen ? `, generator "${gen}"` : ''}${found.length ? ', signs: ' + found.join(' ') : ''}, ${html.length} bytes`;
 }
 
 /* ---------- run ---------- */
@@ -189,7 +228,7 @@ async function brand(name, candidates) {
     if (!home.ok) { tried.push(`${cand}: ${home.status || home.error}`); continue; }
     const base = new URL(home.url).origin;                // follow redirects (www, .com, etc.)
     const rb = await robots(base);
-    for (const fn of [shopify, woo, pages]) {
+    for (const fn of [shopify, woo, magento, pages]) {
       const res = await fn(base, rb).catch(e => { tried.push(`${base} ${fn.name}: ${e.message}`); return null; });
       if (res?.products.length) return { ...res, source: base, tried };
     }
