@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T11:09:54.020Z",
+ "updated": "2026-12-06T11:11:56.269Z",
  "brands": {
   "Muscle Medz": {
    "site": "https://www.musclemedz.co.za",
@@ -423,7 +423,7 @@
    "hoursText": null,
    "hoursPage": "https://blueroutemall.co.za/stores/store-list/pns/",
    "logoSource": "https://perfectnutrition.co.za/cdn/shop/files/PNS_logo_2.pdf_3e47e568-202f-4472-83c9-f4a348483aa5.png?height=100&v=1792424618",
-   "logoSquare": false
+   "logoSquare": true
   }
  }
 }
