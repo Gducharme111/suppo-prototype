@@ -1,0 +1,45 @@
+name: Update brand info (hours, logos, contacts)
+
+# Reads each brand's website weekly for opening hours, logo, phone and WhatsApp.
+# One set of hours per brand: branches of a chain share them.
+on:
+  schedule:
+    - cron: '41 2 * * 1'        # Mondays, 04:41 South African time
+  workflow_dispatch: {}
+  push:
+    paths:
+      - 'scripts/update-brand-info.mjs'
+      - 'scripts/brand-overrides.json'
+      - 'scripts/lib.mjs'
+      - '.github/workflows/brand-info.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: writes-to-main
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read brand websites
+        run: node scripts/update-brand-info.mjs data assets/logos
+      - name: Save to main
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          git config user.name  "suppo-brand-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/brands.json assets/logos
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -qm "Brand info update $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 5; done; exit 1
+      - name: Show result (test branches)
+        if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
+        run: cat data/brands.json; ls -la assets/logos

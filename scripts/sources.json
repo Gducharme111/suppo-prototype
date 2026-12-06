@@ -1,6 +1,8 @@
 {
   "_note": "Websites the catalogue bot tries for each approved brand, in order. Add or fix a URL here; everything else is automatic. Brand names must match the store list in index.html. An empty list means no website is known yet.",
-  "Muscle Medz": [],
+  "Muscle Medz": [
+    "https://www.musclemedz.co.za"
+  ],
   "Xtreme Nutrition": [
     "https://xtremenutrition.co.za"
   ],
@@ -26,6 +28,7 @@
   "HealthTwin": [
     "https://healthtwin.co.za"
   ],
-  "PNS": [],
-  "Chrome Supplements": []
+  "PNS": [
+    "https://perfectnutrition.co.za"
+  ]
 }

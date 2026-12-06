@@ -1,0 +1,41 @@
+name: Improve store pins
+
+# Makes store pins more accurate with OpenStreetMap. Only ever improves a pin.
+# Runs monthly (OpenStreetMap keeps getting better) and whenever the store list changes.
+on:
+  schedule:
+    - cron: '23 3 1 * *'        # 1st of each month
+  workflow_dispatch: {}
+  push:
+    paths:
+      - 'data/stores.json'
+      - 'scripts/improve-pins.mjs'
+      - '.github/workflows/pins.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: writes-to-main
+  cancel-in-progress: false
+
+jobs:
+  improve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Improve pins
+        run: node scripts/improve-pins.mjs data/stores.json
+      - name: Save to main
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          git config user.name  "suppo-pin-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/stores.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -qm "Pin accuracy update $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 5; done; exit 1
