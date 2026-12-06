@@ -13,6 +13,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { productType, matchKey } from './normalise.mjs';
 
 const OUT = process.argv[2] || 'catalogue-out';
 const PREV = process.argv[3] || null;
@@ -186,6 +187,62 @@ async function listing(base, rb) {
   return out.length ? { platform: 'listing pages', products: out } : null;
 }
 
+/* ---------- schema.org ItemList shops (e.g. Muscle Medz: Pages/Shop.asp with ItemList + category pages) ---------- */
+function itemListUrls(html) {
+  const out = [];
+  for (const [, raw] of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let d; try { d = JSON.parse(raw.trim()); } catch { continue; }
+    const stack = [d];
+    while (stack.length) {
+      const n = stack.pop(); if (!n || typeof n !== 'object') continue;
+      if (Array.isArray(n)) { stack.push(...n); continue; }
+      if (n.mainEntity) stack.push(n.mainEntity);
+      if ([].concat(n['@type']).includes('ItemList')) for (const e of [].concat(n.itemListElement || [])) if (e?.url) out.push({ url: e.url, name: clean(e.name) });
+    }
+  }
+  return out;
+}
+function priceNear(html) {
+  // product pages on these platforms print the price as text, e.g. "R 350.00" or "Price: R350"
+  const body = html.slice(Math.max(0, html.search(/<body/i)));
+  const cands = [...body.matchAll(/(?:class="[^"]*price[^"]*"[^>]*>|price[^<]{0,40}?)\s*(?:<[^>]+>\s*)*R\s?([\d ,]+(?:\.\d{2})?)/gi)].map(m => num(m[1].replace(/[ ,]/g, '')));
+  return cands.find(Boolean) || null;
+}
+async function itemList(base, rb) {
+  const shop = ['/Pages/Shop.asp', '/shop', '/products'].map(p => base + p);
+  let first = null, shopUrl = null;
+  for (const u of shop) { const r = await get(u); if (r.ok && itemListUrls(r.body).length) { first = r.body; shopUrl = u; break; } }
+  if (!first) return null;
+  const items = new Map(itemListUrls(first).map(i => [i.url, i]));
+  // category/department pages listed on the shop page ("AllCats" data or cid links)
+  const cids = new Set([...first.matchAll(/"ID":(\d+),"N":"[^"]*","SID":\d+,"C":"(?:Department|Category)"/g)].map(m => m[1]));
+  [...first.matchAll(/[?&]cid=(\d+)/g)].forEach(m => cids.add(m[1]));
+  for (const cid of [...cids].slice(0, 80)) {
+    const r = await get(`${shopUrl}?cid=${cid}`); await sleep(DELAY_MS);
+    if (r.ok) itemListUrls(r.body).forEach(i => items.set(i.url, i));
+  }
+  log(`    ${base}: ${items.size} products listed across ${cids.size} categories`);
+  const out = []; let shown = 0;
+  for (const it of [...items.values()].slice(0, MAX_PAGE_FETCHES)) {
+    if (!rb.allowed(new URL(it.url).pathname)) continue;
+    const r = await get(it.url); await sleep(DELAY_MS);
+    if (!r.ok) continue;
+    const ld = productFromLd(r.body, it.url);
+    const price = ld?.price || priceNear(r.body);
+    if (!price && shown < 2) {                  // show what a product page looks like around "price", to fix the reader
+      shown++;
+      const b = r.body.slice(Math.max(0, r.body.search(/<body/i)));
+      log(`    no price found on ${it.url}; snippets:`);
+      [...b.matchAll(/price|R\s?\d{2,5}/gi)].slice(0, 6).forEach(m => log('      | ' + b.slice(Math.max(0, m.index - 150), m.index + 200).replace(/\s+/g, ' ')));
+    }
+    if (!price) continue;
+    const img = ld?.img || (r.body.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i) || [])[1] || null;
+    out.push({ name: it.name || ld?.name, brand: ld?.brand || '', cat: ld?.cat || '', price, max: price, was: null,
+      stock: ld ? ld.stock : !/out of stock|sold out/i.test(r.body), url: it.url, img });
+  }
+  return out.length ? { platform: 'item list + product pages', products: out } : null;
+}
+
 /* ---------- Plain JS data file (e.g. Doorman: js/products.js with DNC.products = [...]) ---------- */
 // Read as text and converted to JSON; the site's code is never executed.
 async function jsData(base, rb) {
@@ -316,7 +373,7 @@ async function brand(name, candidates) {
     if (!home.ok) { tried.push(`${cand}: ${home.status || home.error}`); continue; }
     const base = new URL(home.url).origin;                // follow redirects (www, .com, etc.)
     const rb = await robots(base);
-    for (const fn of [shopify, woo, magento, jsData, listing, pages]) {
+    for (const fn of [shopify, woo, magento, jsData, listing, itemList, pages]) {
       const res = await fn(base, rb).catch(e => { tried.push(`${base} ${fn.name}: ${e.message}`); return null; });
       if (res?.products.length) return { ...res, source: base, tried };
     }
@@ -340,6 +397,9 @@ async function readJson(f) { try { return JSON.parse(await readFile(f, 'utf8'));
 const sources = JSON.parse(await readFile(new URL('./sources.json', import.meta.url), 'utf8'));
 await mkdir(OUT, { recursive: true });
 const index = { updated: new Date().toISOString(), brands: {} };
+const everything = [];   // for all.json (cross-store search)
+const alerts = [];
+const prevIndex = PREV ? await readJson(path.join(PREV, 'index.json')) : null;
 
 for (const [name, candidates] of Object.entries(sources)) {
   if (name.startsWith('_')) continue;
@@ -357,7 +417,10 @@ for (const [name, candidates] of Object.entries(sources)) {
     status = 'stale'; data = prev;                         // sudden big drop: likely a broken read, keep last good copy
     log(`    only ${fresh.count} products vs ${prev.count} last time; keeping previous copy`);
   }
-  if (data) await writeFile(path.join(OUT, file), JSON.stringify(data));
+  if (data) { await writeFile(path.join(OUT, file), JSON.stringify(data)); everything.push(data); }
+  const was = prevIndex?.brands?.[name];
+  if (status !== 'ok' && was?.status === 'ok') alerts.push(`${name}: catalogue could not be read this time (${status}); showing the last good copy from ${was.updated?.slice(0, 10) || 'before'}.`);
+  if (status === 'stale' && was?.status === 'stale' && data?.updated && Date.now() - new Date(data.updated) > 7 * 864e5) alerts.push(`${name}: catalogue has been stale for over a week (last good ${data.updated.slice(0, 10)}).`);
   index.brands[name] = data
     ? { file, status, count: data.count, updated: data.updated, source: data.source, platform: data.platform }
     : { file: null, status, count: 0, updated: null, source: null, platform: null };
@@ -365,6 +428,16 @@ for (const [name, candidates] of Object.entries(sources)) {
 }
 
 await writeFile(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
+
+// all.json: every product of every brand with a product type and a cross-store match key
+// rows: [brandIdx, name, productBrand, category, price, max, was, inStock, url, img, type, key]
+const allBrands = everything.map(d => d.brand);
+const all = { updated: index.updated, brands: allBrands, types: [...new Set(['Other'])], rows: [] };
+const typeIdx = t => { let i = all.types.indexOf(t); if (i < 0) { all.types.push(t); i = all.types.length - 1; } return i; };
+everything.forEach((d, bi) => d.products.forEach(r => all.rows.push([bi, ...r.slice(0, 9), typeIdx(productType(r[0], r[2])), matchKey(r[0])])));
+await writeFile(path.join(OUT, 'all.json'), JSON.stringify(all));
+log(`all.json: ${all.rows.length} products, ${all.types.length} types`);
+await writeFile('alerts.txt', alerts.join('\n'));
 const ok = Object.values(index.brands).filter(b => b.count).length;
 log(`\nDone: ${ok}/${Object.keys(index.brands).length} brands have a catalogue.`);
 if (process.env.GITHUB_STEP_SUMMARY) {
