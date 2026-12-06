@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T11:08:06.396Z",
+ "updated": "2026-12-06T11:09:54.020Z",
  "brands": {
   "Muscle Medz": {
    "site": "https://www.musclemedz.co.za",
@@ -9,11 +9,13 @@
    "whatsapp": null,
    "hours": null,
    "hoursText": null,
-   "hoursPage": null
+   "hoursPage": null,
+   "logoSource": "https://www.musclemedz.co.za/_WebmoduleData/Images/used/_CompanyLogo.png",
+   "logoSquare": true
   },
   "Xtreme Nutrition": {
    "site": "https://xtremenutrition.co.za",
-   "icon": null,
+   "icon": "assets/logos/xtreme-nutrition-icon.png",
    "logo": "assets/logos/xtreme-nutrition.png",
    "phone": "+27104944709",
    "whatsapp": null,
@@ -66,11 +68,14 @@
     "Sat: 9:00 – 15:00",
     "Sun: 9:00 – 14:00"
    ],
-   "hoursPage": "https://xtremenutrition.co.za/store-finder/"
+   "hoursPage": "https://xtremenutrition.co.za/store-finder/",
+   "logoSource": "https://xtremenutrition.co.za/wp-content/uploads/2020/06/xtreme-nutrition-flat-logo.png",
+   "logoSquare": false,
+   "iconSource": "https://xtremenutrition.co.za/wp-content/uploads/2020/10/cropped-xn-favicon-new-192x192.png"
   },
   "Doorman Nutrition": {
    "site": "https://doormannutrition.co.za",
-   "icon": null,
+   "icon": "assets/logos/doorman-nutrition-icon.png",
    "logo": "assets/logos/doorman-nutrition.png",
    "phone": "+27767416754",
    "whatsapp": "+27711993891",
@@ -119,11 +124,14 @@
     ]
    },
    "hoursText": null,
-   "hoursPage": "https://doormannutrition.co.za/contact-us/"
+   "hoursPage": "https://doormannutrition.co.za/contact-us/",
+   "logoSource": "https://doormannutrition.co.za/assets/images/cropped-Logo-trans-2.png",
+   "logoSquare": true,
+   "iconSource": "https://doormannutrition.co.za/assets/images/cropped-Logo-trans-2.png"
   },
   "Muscle Mecca": {
    "site": "https://musclemeccasa.co.za",
-   "icon": null,
+   "icon": "assets/logos/muscle-mecca-icon.png",
    "logo": "assets/logos/muscle-mecca.png",
    "phone": "+27768384969",
    "whatsapp": null,
@@ -174,17 +182,23 @@
    "hoursText": [
     "schema.org openingHoursSpecification"
    ],
-   "hoursPage": "https://musclemeccasa.co.za/"
+   "hoursPage": "https://musclemeccasa.co.za/",
+   "logoSource": "https://musclemeccasa.co.za/cdn/shop/files/mm_logo_white_3.png?height=108&v=1767711107",
+   "logoSquare": false,
+   "iconSource": "https://cdn.shopify.com/s/files/1/0593/0962/1294/files/web-app-manifest-192x192.png?v=1773230524"
   },
   "Psycho Skull": {
    "site": "https://www.psychoskull.co.za",
-   "icon": null,
+   "icon": "assets/logos/psycho-skull-icon.png",
    "logo": "assets/logos/psycho-skull.png",
    "phone": "+27723219844",
    "whatsapp": null,
    "hours": null,
    "hoursText": null,
-   "hoursPage": null
+   "hoursPage": null,
+   "logoSource": "https://www.psychoskull.co.za/wp-content/uploads/2022/01/Psycho-Skull-Logo-Landscape.png",
+   "logoSquare": false,
+   "iconSource": "https://www.psychoskull.co.za/wp-content/uploads/2019/05/cropped-cropped-Logo-with-colour-2019-192x192.png"
   },
   "Supplement World": {
    "site": "https://supplementworld.co.za",
@@ -231,7 +245,7 @@
   },
   "Nutrition Rage": {
    "site": "https://nutritionrage.com",
-   "icon": null,
+   "icon": "assets/logos/nutrition-rage-icon.png",
    "logo": "assets/logos/nutrition-rage.png",
    "phone": "+27663058851",
    "whatsapp": "+27663058851",
@@ -285,17 +299,23 @@
     "Sat 09:00-15:00",
     "Sun 09:00-13:00"
    ],
-   "hoursPage": "https://nutritionrage.com/"
+   "hoursPage": "https://nutritionrage.com/",
+   "logoSource": "https://nutritionrage.com/wp-content/uploads/2026/08/NR-Landscape-bull-Logo-2025.png",
+   "logoSquare": false,
+   "iconSource": "https://nutritionrage.com/wp-content/uploads/2026/08/NR-favicon-300x300.png"
   },
   "Fitness Empire": {
    "site": "https://fitnessempire.co.za",
-   "icon": null,
+   "icon": "assets/logos/fitness-empire-icon.png",
    "logo": "assets/logos/fitness-empire.png",
    "phone": null,
    "whatsapp": null,
    "hours": null,
    "hoursText": null,
-   "hoursPage": null
+   "hoursPage": null,
+   "logoSource": "https://fitnessempire.co.za/wp-content/uploads/2017/12/fitness-empire-supplements-favicon1.png",
+   "logoSquare": true,
+   "iconSource": "https://fitnessempire.co.za/wp-content/uploads/2017/12/fitness-empire-supplements-favicon1.png"
   },
   "HealthTwin": {
    "site": "https://www.healthtwin.co.za",
@@ -401,7 +421,9 @@
     ]
    },
    "hoursText": null,
-   "hoursPage": "https://blueroutemall.co.za/stores/store-list/pns/"
+   "hoursPage": "https://blueroutemall.co.za/stores/store-list/pns/",
+   "logoSource": "https://perfectnutrition.co.za/cdn/shop/files/PNS_logo_2.pdf_3e47e568-202f-4472-83c9-f4a348483aa5.png?height=100&v=1792424618",
+   "logoSquare": false
   }
  }
 }
