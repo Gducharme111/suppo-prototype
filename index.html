@@ -91,6 +91,30 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .nrow .nk{flex:none;font-size:14px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;color:var(--ink)}
 .nrow svg{width:16px;height:16px;color:var(--ink-3)}
 .nmsg .btn{margin-top:var(--s2);height:48px;width:100%;flex:none}
+/* ---------- store catalogue ---------- */
+.back{display:inline-flex;align-items:center;gap:4px;height:32px;margin-left:-8px;padding:0 8px;border-radius:var(--r-pill);font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:-.01em}
+.back svg{width:16px;height:16px}
+.search{display:flex;align-items:center;gap:var(--s1);height:44px;margin-top:12px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--ink-3)}
+.search svg{width:18px;height:18px}
+.search input{flex:1;min-width:0;height:100%;border:0;background:none;font:inherit;font-size:15px;letter-spacing:-.01em;color:var(--ink);outline:none}
+.search input::placeholder{color:var(--ink-3)}
+.plist{list-style:none;margin-top:var(--s1);max-height:max(150px,calc(100vh - 480px));max-height:max(150px,calc(100dvh - 480px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.plist::-webkit-scrollbar{display:none}
+.plist li+li{border-top:1px solid var(--hairline)}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 0;text-decoration:none;color:inherit}
+.prow .pi{width:44px;height:44px;flex:none;border-radius:8px;background:#fff;border:1px solid var(--hairline);overflow:hidden}
+.prow .pi img{width:100%;height:100%;object-fit:contain;display:block}
+.prow .pt{flex:1;min-width:0}
+.prow b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:18px;font-weight:500;letter-spacing:-.015em}
+.prow small{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pp{flex:none;text-align:right;font-size:14px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prow .pp s{display:block;font-size:11.5px;font-weight:500;color:var(--ink-3)}
+.prow .pp em{display:block;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.prow .pp i{font-style:normal;font-size:11px;font-weight:500;color:var(--ink-3);margin-right:2px}
+.prow.out b,.prow.out .pp{color:var(--ink-3)}
+.pnote{margin-top:var(--s1);padding-top:12px;border-top:1px solid var(--hairline);font-size:12px;line-height:16px;color:var(--ink-3);letter-spacing:-.005em}
+.pmore{padding:12px 0;font-size:12.5px;color:var(--ink-3);text-align:center}
+.browsing .chips,.browsing .locrow{display:none}                 /* give the product list room */
 .dist{margin-left:var(--s1);font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:-.01em;font-variant-numeric:tabular-nums;vertical-align:middle}
 .sheet{position:relative;background:var(--card);border-radius:var(--r-sheet);box-shadow:var(--shadow);padding:var(--s2) var(--s3) var(--s3)}
 .grab{width:40px;height:4px;border-radius:2px;background:rgba(20,20,26,.14);margin:0 auto var(--s2)}
@@ -173,7 +197,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
     <h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2>
     <p class="sub"><span id="b">0</span> brands · <span id="sh">Show only what matters.</span></p>
     <button class="cta" id="nearcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>Stores near me</button>
-    <div class="soonrow"><span class="label">Coming soon</span><p>Product catalogue &amp; cross-store price comparison · 3D store walkthroughs</p></div>
+    <div class="soonrow"><span class="label">Coming soon</span><p>Cross-store price comparison · 3D store walkthroughs</p></div>
   </section>
 
   <section class="sheet" id="near" hidden>
@@ -193,9 +217,20 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
     <h2 class="store" id="ds"></h2>
     <p class="addr" id="da"></p>
     <div class="btns">
-      <button class="btn sec" type="button">Details</button>
+      <button class="btn sec" id="prods" type="button">Products</button>
       <a class="btn pri" id="dir" target="_blank" rel="noopener">Directions</a>
     </div>
+  </section>
+
+  <section class="sheet" id="cat" hidden>
+    <div class="grab"></div>
+    <button class="close" id="cclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="back" id="cback" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span id="cstore"></span></button>
+    <h2 class="store" style="margin-top:4px" id="ctitle">Products</h2>
+    <p class="sub" id="csub"></p>
+    <label class="search" id="csearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="cq" type="search" placeholder="Search whey, creatine, a brand…" autocomplete="off" enterkeyhint="search"></label>
+    <ul class="plist" id="plist"></ul>
+    <p class="pnote" id="cnote">Prices and stock are from the store's website, refreshed daily. In-store prices and stock may differ.</p>
   </section>
 
   <nav class="tabs" aria-label="Primary">
@@ -220,6 +255,8 @@ const CONFIG={
   pin:{color:'#013D9F',stroke:'#FFFFFF',selected:'#14141A',haloOpacity:.16,radius:[4.5,6,9],haloRadius:[10,13,18],captionFromZoom:11.5},
   cluster:{color:'#013D9F',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
   me:{color:'#14141A'},                 // your-location dot (ink, so it never reads as a store pin)
+  catalogueBase:'https://raw.githubusercontent.com/Gducharme111/suppo-prototype/catalogue-data/', // files written daily by the catalogue bot
+  catalogueShow:60,                     // product rows drawn at once (search narrows the rest)
   nearCount:5,                          // how many stores the "near me" list shows
   clusterRadiusPx:46,clusterMaxZoom:10,
   bounds:[[16.2,-35.2],[33.2,-21.9]],   // South Africa
@@ -273,12 +310,13 @@ const map=new maplibregl.Map({
 });
 map.touchZoomRotate.disableRotation();
 let sel=null,mode='summary';            // mode: which sheet shows when no store is open
-const showSheet=id=>['summary','near','detail'].forEach(x=>$(x).hidden=x!==id);
+const showSheet=id=>{['summary','near','detail','cat'].forEach(x=>$(x).hidden=x!==id);document.body.classList.toggle('browsing',id==='cat')};
 function openDetail(p){
   sel=p;
   $('db').textContent=p.brand;$('ds').textContent=p.store;$('da').textContent=p.addr;
   $('dd').textContent=me?fmtKm(km(me,p))+' away':'';
   $('dir').href='https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon;
+  prodLabel(p.brand);
   showSheet('detail');
   map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p.lon,p.lat]}}]});
 }
@@ -287,6 +325,71 @@ function closeDetail(){
   if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[]});
 }
 $('dclose').onclick=closeDetail;
+
+/* ---------- store catalogues (prices from each brand's website, refreshed daily) ---------- */
+let catIndex=null;const catCache={};
+const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const loadIndex=()=>catIndex||(catIndex=getJSON(CONFIG.catalogueBase+'index.json').catch(()=>({brands:{}})));
+const loadCat=b=>catCache[b]||(catCache[b]=loadIndex().then(ix=>{const e=ix.brands[b];return e&&e.file?getJSON(CONFIG.catalogueBase+e.file):null}).catch(()=>null));
+async function prodLabel(brand){
+  const btn=$('prods');btn.textContent='Products';
+  const e=(await loadIndex()).brands[brand];
+  if(sel&&sel.brand===brand&&e&&e.count)btn.textContent='Products · '+e.count;
+}
+function rand(v){                          // R1 299 · R549.90
+  const [i,c]=v.toFixed(2).split('.');
+  return 'R'+i.replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009')+(c==='00'?'':'.'+c);
+}
+function ago(iso){
+  const h=(Date.now()-new Date(iso))/36e5;
+  if(h<1)return'just now';if(h<24)return Math.round(h)+' h ago';const d=Math.round(h/24);return d+(d>1?' days':' day')+' ago';
+}
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
+let catRows=[];
+async function openCat(){
+  if(!sel)return;const p=sel;
+  $('cstore').textContent=p.brand+' · '+p.store;$('ctitle').textContent='Products';
+  $('csub').textContent='Loading the latest prices…';$('plist').innerHTML='';$('cq').value='';
+  $('csearch').hidden=true;$('cnote').hidden=true;
+  showSheet('cat');
+  const d=await loadCat(p.brand);
+  if(sel!==p)return;
+  if(!d||!d.count){
+    catRows=[];
+    $('csub').textContent='There\'s no online catalogue for '+p.brand+' yet. We\'ll add it once we can read their website.';
+    return;
+  }
+  catRows=d.products.map(r=>({n:r[0],b:r[1],c:r[2],p:r[3],mx:r[4],w:r[5],s:r[6],u:r[7],i:r[8],k:(r[0]+' '+r[1]+' '+r[2]).toLowerCase()}));
+  const inStock=catRows.filter(r=>r.s).length;
+  $('csub').textContent=d.count+' products · '+inStock+' in stock online · from '+host(d.source)+' · updated '+ago(d.updated);
+  $('csearch').hidden=false;$('cnote').hidden=false;
+  renderCat();
+}
+function renderCat(){
+  const q=$('cq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hits=catRows.filter(r=>q.every(w=>r.k.includes(w))).sort((a,b)=>b.s-a.s);  // in stock first
+  const ul=$('plist');ul.innerHTML='';ul.scrollTop=0;
+  hits.slice(0,CONFIG.catalogueShow).forEach(r=>{
+    const li=document.createElement('li'),a=document.createElement('a');
+    a.className='prow'+(r.s?'':' out');a.href=r.u;a.target='_blank';a.rel='noopener';
+    a.innerHTML='<span class="pi"></span><span class="pt"><b></b><small></small></span><span class="pp"></span>';
+    if(r.i){const im=new Image();im.loading='lazy';im.decoding='async';im.alt='';im.referrerPolicy='no-referrer';im.src=r.i;im.onerror=()=>im.remove();a.querySelector('.pi').append(im)}
+    a.querySelector('b').textContent=r.n;
+    a.querySelector('small').textContent=[r.b,r.c].filter(Boolean).join(' · ')||'\u00a0';
+    const pp=a.querySelector('.pp');
+    if(r.mx){const f=document.createElement('i');f.textContent='from';pp.append(f)}
+    pp.append(rand(r.p));
+    if(r.w){const w=document.createElement('s');w.textContent=rand(r.w);pp.append(w)}
+    if(!r.s){const o=document.createElement('em');o.textContent='Out of stock';pp.append(o)}
+    li.append(a);ul.append(li);
+  });
+  if(!hits.length){const li=document.createElement('li');li.className='pmore';li.textContent='Nothing matches “'+$('cq').value.trim()+'”.';ul.append(li)}
+  else if(hits.length>CONFIG.catalogueShow){const li=document.createElement('li');li.className='pmore';li.textContent='Showing '+CONFIG.catalogueShow+' of '+hits.length+' · search to narrow';ul.append(li)}
+}
+$('prods').onclick=openCat;
+$('cq').oninput=renderCat;
+$('cback').onclick=()=>showSheet('detail');
+$('cclose').onclick=closeDetail;
 const tip=$('tip');
 function showTip(f){
   const p=f.properties,pt=map.project(f.geometry.coordinates);
