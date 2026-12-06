@@ -1,6 +1,7 @@
 {
  "_note": "Approved stores. precision: 0 exact (shop/mall/house), 1 street or centre area, 2 suburb approximate. The pin bot only ever improves precision.",
  "stores": [
+  {"brand": "Muscle Medz", "name": "Stellenbosch", "address": "Eikestad Mall, 43 Andringa St, Stellenbosch, 7600", "lat": -33.935318, "lon": 18.859958, "precision": 1},
   {"brand": "Muscle Medz", "name": "Somerset West", "address": "Cnr De Beers Ave & Broadway Blvd (R44), Somerset West, 7581", "lat": -34.069124, "lon": 18.825571, "precision": 1},
   {"brand": "Muscle Medz", "name": "Sea Point", "address": "56 Main Rd, Sea Point, Cape Town", "lat": -33.917222, "lon": 18.392222, "precision": 2},
   {"brand": "Muscle Medz", "name": "Claremont", "address": "MontClare Place, cnr Main Rd & Campground Rd, Claremont, 7708", "lat": -33.977634, "lon": 18.465672, "precision": 0},

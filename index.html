@@ -417,7 +417,7 @@ const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 function km(a,b){const r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 function fmtKm(k){if(k<1)return Math.max(10,Math.round(k*100)*10)+' m';if(k<10)return k.toFixed(1)+' km';return Math.round(k).toLocaleString('en-ZA')+' km'}
-function rand(v){const [i,c]=v.toFixed(2).split('.');return 'R'+i.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(c==='00'?'':'.'+c)}
+function rand(v){if(!(v>0))return 'Price in store';const [i,c]=v.toFixed(2).split('.');return 'R'+i.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(c==='00'?'':'.'+c)}
 function ago(iso){const hrs=(Date.now()-new Date(iso))/36e5;if(hrs<1)return'just now';if(hrs<24)return Math.round(hrs)+' h ago';const d=Math.round(hrs/24);return d+(d>1?' days':' day')+' ago'}
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
 const mobile=()=>innerWidth<700;
@@ -629,6 +629,7 @@ function openFind(){
   });
   setTimeout(()=>$('fq').focus(),50);
 }
+const px=v=>v>0?v:1e9;
 const nearestOf=brand=>me?STORES.filter(s=>s.brand===brand).map(s=>({s,k:km(me,s)})).sort((a,b)=>a.k-b.k)[0]:null;
 function renderFind(){
   const ul=$('flist');ul.innerHTML='';if(!ALL)return;
@@ -646,18 +647,18 @@ function renderFind(){
       if(g)g.items.push(x.r);else groups.push({w:x.w,size:x.size,items:[x.r]});
     });
   groups.forEach(g=>{
-    const byBrand={};g.items.forEach(r=>{const b=r[0];if(!byBrand[b]||(r[7]&&!byBrand[b][7])||(r[7]===byBrand[b][7]&&r[4]<byBrand[b][4]))byBrand[b]=r});
-    g.offers=Object.values(byBrand).sort((a,b)=>(b[7]-a[7])||(a[4]-b[4]));
-    g.min=Math.min(...g.offers.filter(r=>r[7]).map(r=>r[4]));g.inStock=g.offers.filter(r=>r[7]).length;
+    const byBrand={};g.items.forEach(r=>{const b=r[0];if(!byBrand[b]||(r[7]&&!byBrand[b][7])||(r[7]===byBrand[b][7]&&px(r[4])<px(byBrand[b][4])))byBrand[b]=r});
+    g.offers=Object.values(byBrand).sort((a,b)=>(b[7]-a[7])||(px(a[4])-px(b[4])));
+    g.min=Math.min(...g.offers.filter(r=>r[7]).map(r=>px(r[4])));g.inStock=g.offers.filter(r=>r[7]).length;
   });
-  groups.sort((a,b)=>(b.offers.length>1)-(a.offers.length>1)||(b.inStock>0)-(a.inStock>0)||b.offers.length-a.offers.length||a.min-b.min);
+  groups.sort((a,b)=>(b.offers.length>1)-(a.offers.length>1)||(b.inStock>0)-(a.inStock>0)||b.offers.length-a.offers.length||px(a.min)-px(b.min));
   if(!groups.length){ul.append(h('li','pmore','Nothing matches “'+$('fq').value.trim()+'”.'));return}
   groups.slice(0,40).forEach(g=>{
     const top=g.offers[0],li=h('li','grp'),hd=h('div','grp-h');
     const pi=h('span','pi');if(top[9]){const im=new Image();im.loading='lazy';im.alt='';im.referrerPolicy='no-referrer';im.src=top[9];im.onerror=()=>im.remove();pi.append(im)}
     const pt=h('span','pt');pt.append(h('b',null,top[1]),h('small',null,[top[2],T[top[10]]].filter(x=>x&&x!=='Other').join(' · ')+(g.offers.length>1?' · '+g.offers.length+' stores':'')));
     const pp=h('span','pp');
-    if(g.inStock){pp.append(g.offers.length>1?h('i',null,'from'):'',rand(g.min));const mx=Math.max(...g.offers.filter(r=>r[7]).map(r=>r[4]));if(g.offers.length>1&&mx>g.min)pp.append(h('small',null,'up to '+rand(mx)))}
+    if(g.inStock){pp.append(g.offers.length>1&&g.min<1e9?h('i',null,'from'):'',rand(g.min<1e9?g.min:0));const mx=Math.max(...g.offers.filter(r=>r[7]&&r[4]>0).map(r=>r[4]));if(g.offers.length>1&&mx>g.min)pp.append(h('small',null,'up to '+rand(mx)))}
     else{pp.append(rand(top[4]));pp.append(h('em',null,'Out of stock'))}
     hd.append(pi,pt,pp);li.append(hd);
     const ol=h('ul','offers');

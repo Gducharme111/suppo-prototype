@@ -222,22 +222,16 @@ async function itemList(base, rb) {
     if (r.ok) itemListUrls(r.body).forEach(i => items.set(i.url, i));
   }
   log(`    ${base}: ${items.size} products listed across ${cids.size} categories`);
-  const out = []; let shown = 0;
+  const out = [];
   for (const it of [...items.values()].slice(0, MAX_PAGE_FETCHES)) {
     if (!rb.allowed(new URL(it.url).pathname)) continue;
     const r = await get(it.url); await sleep(DELAY_MS);
     if (!r.ok) continue;
     const ld = productFromLd(r.body, it.url);
     const price = ld?.price || priceNear(r.body);
-    if (!price && shown < 2) {                  // show what a product page looks like around "price", to fix the reader
-      shown++;
-      const b = r.body.slice(Math.max(0, r.body.search(/<body/i)));
-      log(`    no price found on ${it.url}; snippets:`);
-      [...b.matchAll(/price|R\s?\d{2,5}/gi)].slice(0, 6).forEach(m => log('      | ' + b.slice(Math.max(0, m.index - 150), m.index + 200).replace(/\s+/g, ' ')));
-    }
-    if (!price) continue;
+    // Some shops (e.g. Muscle Medz) show no prices online: keep the product, price 0 = "price in store"
     const img = ld?.img || (r.body.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i) || [])[1] || null;
-    out.push({ name: it.name || ld?.name, brand: ld?.brand || '', cat: ld?.cat || '', price, max: price, was: null,
+    out.push({ name: it.name || ld?.name, brand: ld?.brand || '', cat: ld?.cat || '', price: price || 0, max: price || 0, was: null,
       stock: ld ? ld.stock : !/out of stock|sold out/i.test(r.body), url: it.url, img });
   }
   return out.length ? { platform: 'item list + product pages', products: out } : null;
@@ -386,7 +380,7 @@ function pack(name, res) {
   // compact rows: [name, productBrand, category, price, maxPrice (0 = single price, -1 = "from", top unknown), wasPrice|0, inStock 1/0, url, img]
   const seen = new Set();
   const rows = res.products
-    .filter(p => p.name && p.price && !seen.has(p.url) && seen.add(p.url))
+    .filter(p => p.name && p.price != null && !seen.has(p.url) && seen.add(p.url))
     .sort((a, b) => a.name.localeCompare(b.name))
     .map(p => [p.name, p.brand || '', p.cat || '', p.price, p.max > p.price || p.max === -1 ? p.max : 0, p.was || 0, p.stock ? 1 : 0, p.url, p.img || '']);
   return { brand: name, source: res.source, platform: res.platform, updated: new Date().toISOString(), count: rows.length, products: rows };
