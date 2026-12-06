@@ -1,0 +1,14 @@
+{
+  "_note": "Websites the catalogue bot tries for each approved brand, in order. Add or fix a URL here; everything else is automatic. Brand names must match the store list in index.html.",
+  "Muscle Medz":        ["https://musclemedz.co.za", "https://www.musclemedz.com"],
+  "Xtreme Nutrition":   ["https://xtremenutrition.co.za"],
+  "Doorman Nutrition":  ["https://doormannutrition.co.za", "https://www.doorman.co.za"],
+  "Muscle Mecca":       ["https://musclemecca.co.za", "https://www.musclemecca.com"],
+  "Psycho Skull":       ["https://psychoskull.co.za", "https://psychoskullsupplements.co.za"],
+  "Supplement World":   ["https://supplementworld.co.za"],
+  "Nutrition Rage":     ["https://nutritionrage.co.za"],
+  "Fitness Empire":     ["https://fitnessempire.co.za"],
+  "HealthTwin":         ["https://healthtwin.co.za"],
+  "PNS":                ["https://pns.co.za", "https://pnssupplements.co.za"],
+  "Chrome Supplements": ["https://chromesupplements.co.za"]
+}

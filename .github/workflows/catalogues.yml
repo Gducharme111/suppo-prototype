@@ -1,0 +1,62 @@
+name: Update store catalogues
+
+# Reads every approved brand's website once a day and publishes fresh catalogue files.
+# The app loads them from the `catalogue-data` branch. That branch is replaced on every
+# run (one commit, no history), so nothing builds up and nothing needs manual upkeep.
+on:
+  schedule:
+    - cron: '17 1 * * *'        # daily, 03:17 South African time
+  workflow_dispatch: {}          # "Run workflow" button in the Actions tab
+  push:
+    paths:
+      - 'scripts/update-catalogues.mjs'
+      - 'scripts/sources.json'
+      - '.github/workflows/catalogues.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalogues
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch last published catalogues (kept if a site fails)
+        run: |
+          mkdir -p prev
+          if git ls-remote --exit-code --heads origin catalogue-data >/dev/null; then
+            git fetch --depth=1 origin catalogue-data
+            git --work-tree=prev checkout FETCH_HEAD -- .
+          fi
+
+      - name: Read store websites
+        run: node scripts/update-catalogues.mjs out prev
+
+      - name: Publish to catalogue-data branch
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          cd out
+          git init -q -b catalogue-data
+          git config user.name  "suppo-catalogue-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Catalogues $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" catalogue-data
+
+      - name: Keep results as a download (test branches)
+        if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogues
+          path: out
+          retention-days: 7

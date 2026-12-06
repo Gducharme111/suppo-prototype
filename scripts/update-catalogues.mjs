@@ -1,0 +1,234 @@
+// Suppo catalogue bot.
+// For every approved brand it tries the websites in scripts/sources.json, works out
+// how the shop exposes its products (Shopify, WooCommerce, or plain product pages
+// with schema.org data) and writes one small JSON file per brand to OUT_DIR.
+// No API keys, no database: it runs on a schedule (GitHub Actions) and overwrites
+// the previous files, so the app always reads the latest copy.
+//
+//   node scripts/update-catalogues.mjs [outDir] [previousDir]
+//
+// previousDir (optional) holds the last published files. If a site fails or suddenly
+// returns far fewer products, the previous file is kept so the app never goes blank.
+
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+const OUT = process.argv[2] || 'catalogue-out';
+const PREV = process.argv[3] || null;
+const UA = 'SuppoCatalogBot/0.1 (store finder; reads public product listings once a day)';
+const MAX_PRODUCTS = 4000;        // per brand, safety cap
+const MAX_PAGE_FETCHES = 400;     // product pages read in the sitemap fallback
+const DELAY_MS = 350;             // pause between requests to the same site
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const log = (...a) => console.log(...a);
+
+async function get(url, { json = false, timeout = 20000 } = {}) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const r = await fetch(url, { headers: { 'user-agent': UA, accept: json ? 'application/json' : 'text/html,application/xml;q=0.9,*/*;q=0.8' }, redirect: 'follow', signal: ctl.signal });
+    if (!r.ok) return { ok: false, status: r.status, url: r.url };
+    const body = json ? await r.json().catch(() => null) : await r.text();
+    return { ok: body != null, status: r.status, url: r.url, body };
+  } catch (e) {
+    return { ok: false, status: 0, error: e.cause?.code || e.name || String(e) };
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- robots.txt (respect Disallow for * and our bot) ---------- */
+async function robots(base) {
+  const r = await get(base + '/robots.txt', { timeout: 10000 });
+  const rules = [];
+  if (!r.ok || typeof r.body !== 'string') return { allowed: () => true, sitemaps: [] };
+  let applies = false; const sitemaps = [];
+  for (const raw of r.body.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim(); if (!line) continue;
+    const [k, ...rest] = line.split(':'); const v = rest.join(':').trim(); const key = k.trim().toLowerCase();
+    if (key === 'user-agent') applies = v === '*' || /suppo/i.test(v);
+    else if (key === 'disallow' && applies && v) rules.push(v);
+    else if (key === 'sitemap') sitemaps.push(v);
+  }
+  const allowed = p => !rules.some(rule => {
+    const re = new RegExp('^' + rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+    return re.test(p);
+  });
+  return { allowed, sitemaps };
+}
+
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
+const clean = s => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#0?39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+/* ---------- Shopify ---------- */
+async function shopify(base, rb) {
+  if (!rb.allowed('/products.json')) return null;
+  const first = await get(base + '/products.json?limit=250&page=1', { json: true });
+  if (!first.ok || !Array.isArray(first.body?.products)) return null;
+  const out = []; let page = 1, batch = first.body.products;
+  while (batch.length && out.length < MAX_PRODUCTS) {
+    for (const p of batch) {
+      const vs = (p.variants || []).filter(v => num(v.price));
+      if (!vs.length) continue;
+      const prices = vs.map(v => num(v.price));
+      const avail = vs.filter(v => v.available !== false);
+      const was = Math.max(0, ...vs.map(v => num(v.compare_at_price) || 0));
+      let img = p.images?.[0]?.src || null;
+      if (img) img += (img.includes('?') ? '&' : '?') + 'width=160';
+      out.push({
+        name: clean(p.title), brand: clean(p.vendor), cat: clean(p.product_type),
+        price: Math.min(...prices), max: Math.max(...prices), was: was > Math.min(...prices) ? was : null,
+        stock: avail.length > 0, url: base + '/products/' + p.handle, img,
+      });
+    }
+    page++; if (batch.length < 250) break;
+    await sleep(DELAY_MS);
+    const r = await get(base + `/products.json?limit=250&page=${page}`, { json: true });
+    batch = r.ok && Array.isArray(r.body?.products) ? r.body.products : [];
+  }
+  return { platform: 'shopify', products: out };
+}
+
+/* ---------- WooCommerce (public Store API) ---------- */
+async function woo(base, rb) {
+  const ep = '/wp-json/wc/store/v1/products';
+  if (!rb.allowed(ep)) return null;
+  const out = [];
+  for (let page = 1; page <= 60 && out.length < MAX_PRODUCTS; page++) {
+    const r = await get(`${base}${ep}?per_page=100&page=${page}`, { json: true });
+    if (!r.ok || !Array.isArray(r.body)) { if (page === 1) return null; break; }
+    for (const p of r.body) {
+      const pr = p.prices || {}; const d = 10 ** (pr.currency_minor_unit ?? 2);
+      const price = num(pr.price) != null ? num(pr.price) / d : null;
+      if (!price) continue;
+      const lo = pr.price_range ? num(pr.price_range.min_amount) / d : price;
+      const hi = pr.price_range ? num(pr.price_range.max_amount) / d : price;
+      const reg = num(pr.regular_price) != null ? num(pr.regular_price) / d : null;
+      out.push({
+        name: clean(p.name), brand: clean((p.brands || [])[0]?.name), cat: clean((p.categories || [])[0]?.name),
+        price: lo || price, max: hi || price, was: reg && reg > price ? reg : null,
+        stock: p.is_in_stock !== false, url: p.permalink, img: p.images?.[0]?.thumbnail || p.images?.[0]?.src || null,
+      });
+    }
+    if (r.body.length < 100) break;
+    await sleep(DELAY_MS);
+  }
+  return out.length ? { platform: 'woocommerce', products: out } : null;
+}
+
+/* ---------- Fallback: sitemap + schema.org Product on each page ---------- */
+async function sitemapUrls(base, rb) {
+  const seen = new Set(), urls = new Set();
+  const queue = [...new Set([...rb.sitemaps, base + '/sitemap.xml', base + '/sitemap_index.xml'])];
+  while (queue.length && seen.size < 30) {
+    const sm = queue.shift(); if (seen.has(sm)) continue; seen.add(sm);
+    const r = await get(sm, { timeout: 15000 }); if (!r.ok || typeof r.body !== 'string') continue;
+    for (const [, loc] of r.body.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([^<\]]+?)(?:\]\]>)?\s*<\/loc>/g)) {
+      if (/\.xml(\?|$)/i.test(loc)) { if (/product|sitemap_index|sitemap\.xml/i.test(loc)) queue.push(loc); }
+      else if (/\/(product|products|shop|p)\//i.test(loc) && rb.allowed(new URL(loc).pathname)) urls.add(loc);
+    }
+  }
+  return [...urls];
+}
+function productFromLd(html, url) {
+  for (const [, raw] of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data; try { data = JSON.parse(raw.trim()); } catch { continue; }
+    const stack = [data];
+    while (stack.length) {
+      const n = stack.pop(); if (!n || typeof n !== 'object') continue;
+      if (Array.isArray(n)) { stack.push(...n); continue; }
+      if (n['@graph']) stack.push(n['@graph']);
+      const type = [].concat(n['@type'] || []);
+      if (type.includes('Product') || type.includes('ProductGroup')) {
+        const offers = [].concat(n.offers || [], ...[].concat(n.hasVariant || []).map(v => v.offers || [])).flatMap(o => o?.offers ? [].concat(o.offers) : [o]);
+        const prices = offers.flatMap(o => [num(o?.price), num(o?.lowPrice), num(o?.highPrice)]).filter(Boolean);
+        if (!prices.length) continue;
+        const stock = offers.some(o => !/OutOfStock|SoldOut|Discontinued/i.test(String(o?.availability || '')));
+        const img = [].concat(n.image || [])[0];
+        return {
+          name: clean(n.name), brand: clean(n.brand?.name || n.brand), cat: clean(n.category),
+          price: Math.min(...prices), max: Math.max(...prices), was: null, stock, url,
+          img: typeof img === 'string' ? img : img?.url || null,
+        };
+      }
+    }
+  }
+  return null;
+}
+async function pages(base, rb) {
+  const urls = (await sitemapUrls(base, rb)).slice(0, MAX_PAGE_FETCHES);
+  if (!urls.length) return null;
+  const out = [];
+  for (const u of urls) {
+    const r = await get(u, { timeout: 15000 });
+    if (r.ok && typeof r.body === 'string') { const p = productFromLd(r.body, u); if (p?.name) out.push(p); }
+    await sleep(DELAY_MS);
+    if (out.length === 0 && urls.indexOf(u) >= 15) break;   // first 15 pages had no product data: give up
+  }
+  return out.length ? { platform: 'product pages', products: out } : null;
+}
+
+/* ---------- run ---------- */
+async function brand(name, candidates) {
+  const tried = [];
+  for (const cand of candidates) {
+    const home = await get(cand, { timeout: 20000 });
+    if (!home.ok) { tried.push(`${cand}: ${home.status || home.error}`); continue; }
+    const base = new URL(home.url).origin;                // follow redirects (www, .com, etc.)
+    const rb = await robots(base);
+    for (const fn of [shopify, woo, pages]) {
+      const res = await fn(base, rb).catch(e => { tried.push(`${base} ${fn.name}: ${e.message}`); return null; });
+      if (res?.products.length) return { ...res, source: base, tried };
+    }
+    tried.push(`${base}: site loads but no readable product catalogue`);
+  }
+  return { platform: null, products: [], source: null, tried };
+}
+
+function pack(name, res) {
+  // compact rows: [name, productBrand, category, price, maxPrice|0, wasPrice|0, inStock 1/0, url, img]
+  const seen = new Set();
+  const rows = res.products
+    .filter(p => p.name && p.price && !seen.has(p.url) && seen.add(p.url))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(p => [p.name, p.brand || '', p.cat || '', p.price, p.max > p.price ? p.max : 0, p.was || 0, p.stock ? 1 : 0, p.url, p.img || '']);
+  return { brand: name, source: res.source, platform: res.platform, updated: new Date().toISOString(), count: rows.length, products: rows };
+}
+
+async function readJson(f) { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return null; } }
+
+const sources = JSON.parse(await readFile(new URL('./sources.json', import.meta.url), 'utf8'));
+await mkdir(OUT, { recursive: true });
+const index = { updated: new Date().toISOString(), brands: {} };
+
+for (const [name, candidates] of Object.entries(sources)) {
+  if (name.startsWith('_')) continue;
+  const file = slug(name) + '.json';
+  log(`\n▸ ${name}`);
+  const res = await brand(name, candidates);
+  res.tried.forEach(t => log('   ', t));
+  const fresh = pack(name, res);
+  const prev = PREV ? await readJson(path.join(PREV, file)) : null;
+  let status = 'ok', data = fresh;
+  if (!fresh.count) {
+    status = prev?.count ? 'stale' : 'none';
+    data = prev?.count ? prev : null;
+  } else if (prev?.count && fresh.count < prev.count * 0.5) {
+    status = 'stale'; data = prev;                         // sudden big drop: likely a broken read, keep last good copy
+    log(`    only ${fresh.count} products vs ${prev.count} last time; keeping previous copy`);
+  }
+  if (data) await writeFile(path.join(OUT, file), JSON.stringify(data));
+  index.brands[name] = data
+    ? { file, status, count: data.count, updated: data.updated, source: data.source, platform: data.platform }
+    : { file: null, status, count: 0, updated: null, source: null, platform: null };
+  log(`    → ${status}: ${data?.count || 0} products${data?.source ? ' from ' + data.source + ' (' + data.platform + ')' : ''}`);
+}
+
+await writeFile(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
+const ok = Object.values(index.brands).filter(b => b.count).length;
+log(`\nDone: ${ok}/${Object.keys(index.brands).length} brands have a catalogue.`);
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const rows = Object.entries(index.brands).map(([n, b]) => `| ${n} | ${b.status} | ${b.count} | ${b.platform || '–'} | ${b.source || '–'} |`).join('\n');
+  await writeFile(process.env.GITHUB_STEP_SUMMARY, `### Suppo catalogues\n\n| Brand | Status | Products | Platform | Source |\n|---|---|---|---|---|\n${rows}\n`, { flag: 'a' });
+}
