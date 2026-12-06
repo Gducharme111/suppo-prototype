@@ -1,19 +1,19 @@
 // Product type and cross-store match key, so the same product at different stores can be compared.
 
 export const TYPES = [
-  ['Accessories & apparel', /\b(shakers?|bottles?|belts?|straps?|gloves?|vests?|t ?shirts?|shirts?|hoodies?|caps?(?! ?\d)|tanks?|apparel|clothing|towels?|bags?|wrist ?wraps?|sleeves?|scoops?|funnels?|containers?|leggings|shorts|pill ?box|jugs?)\b/],
+  ['Accessories & apparel', /\b(shakers?|bottles?|belts?|straps?|gloves?|vests?|t ?shirts?|shirts?|hoodies?|tank tops?|apparel|clothing|towels?|gym bags?|duffel|backpacks?|wrist ?wraps?|sleeves?|scoops?|funnels?|containers?|leggings|tights|shorts|pants|pill ?box|jugs?|gift cards?|vouchers?)\b/],
   ['CBD & THC', /\b(cbd|thc|vapes?|hemp)\b/],
   ['Bars & snacks', /\b(bars?|cookies?|snacks?|peanut butter|spreads?|wafers?|brownies?|treats?|chips|crisps|rtd|ready to drink|gums?)\b/],
-  ['Pre-workout', /\b(pre ?workouts?|pre|pumps?|stim( free)?|nitric|nox|psychotic|bloodbath|bone crusher|napalm|c4|intra ?workout)\b/],
-  ['Creatine', /\bcreatine\b/],
-  ['Mass gainers', /\b(mass|gainers?|weight gain(er)?|carbs?|carb up|dextrin|waxy maize|cyclic)\b/],
-  ['Protein', /\b(whey|proteins?|isolate|casein|nitro ?tech|iso|hydrolysed|hydrolyzed|plant protein|beef protein|egg protein)\b/],
+  ['Pre-workout', /\b(pre ?workouts?|pre|pump\w*|stim( free)?|nitric|nox|psychotic|bloodbath|bone crusher|napalm|c4|intra ?workout|hellfire|angel fire|flame|energy drinks?|caffeine|super star)\b/],
+  ['Mass gainers', /\b(mass|gainers?|weight gain(er)?|carbs?|carb up|dextrin|maltodextrin|waxy maize|cyclic|serious size|pro gains|cream of rice|oats|vitargo)\b/],
+  ['Creatine', /\b(creatine|crea(?!m)\w*)\b/],
+  ['Protein', /\b(whey|proteins?|isolate|casein|nitro ?tech|iso|hydrolysed|hydrolyzed|plant protein|beef protein|egg protein|vegan shake|meal replacement|shakes?)\b/],
   ['Collagen & joints', /\b(collagen|joints?|glucosamine|hinge|msm|chondroitin)\b/],
-  ['Testosterone support', /\b(testo\w*|trt|andro\w*|tribulus|dhea|test booster|estrogen|dim|hormone|libido|1mq|tongkat|fadogia)\b/],
-  ['Fat burners', /\b(burn\w*|fat|shred\w*|lean|cla|carnitine|cut\w*|thermo\w*|slim\w*|garcinia|keto|diet|appetite|metaboli\w*)\b/],
-  ['Hydration & electrolytes', /\b(electrolytes?|hydra\w*|salts?|isotonic|water enhancer|enhancer)\b/],
+  ['Test & hormone support', /\b(testo\w*|test|vasotest|trt|andro\w*|tribulus|dhea|test booster|estrogen|dim|hormones?|pro ?hormones?|libido|1mq|tongkat|fadogia|ostarine|lgd|anabolicum|epistane|sarms?|rad ?140|mk ?677|turkesterone|ecdysterone)\b/],
+  ['Fat burners', /\b(burn\w*|fat|shred\w*|lean|cla|carnitine|cut\w*|thermo\w*|slim\w*|garcinia|keto|diet|appetite|metaboli\w*|lipo\w*|tummy|toner|cardilean|berberine|ampk|detox)\b/],
+  ['Hydration & electrolytes', /\b(electrolytes?|electro\w*|hydra\w*|hydro\w*|salts?|isotonic|water enhancer|enhancer|water drops?|cramp\w*)\b/],
   ['Amino acids', /\b(bcaas?|eaas?|amino\w*|glutamine|hmb|taurine|citrulline|beta ?alanine|arginine|leucine)\b/],
-  ['Vitamins & health', /\b(vitamins?|multi\w*|omega|fish oil|krill|magnesium|zinc|ashwagandha|probiotics?|greens|immun\w*|minerals?|calcium|iron|melatonin|sleep|lion'?s mane|ginseng|turmeric|curcumin|flax|lysine|health|wellness|d3|b12|biotin|nootropics?|focus|liver|cod liver|coq10|ginkgo|moringa|beauty)\b/],
+  ['Vitamins & health', /\b(vitamins?|multi\w*|omega|fish oil|krill|magnesium|zinc|ashwagandha|probiotics?|greens|immun\w*|minerals?|calcium|iron|melatonin|sleep|lion'?s mane|ginseng|turmeric|curcumin|flax|lysine|health|wellness|d3|b12|biotin|nootropics?|focus|liver|cod liver|coq10|ginkgo|moringa|beauty|potassium|primrose|inositol|resveratrol|nad|methylene blue|red yeast|ester c|hair|skin|nails|superfood|kiddies|flaxseed|selenium|chromium|glutathione)\b/],
 ];
 
 export function productType(name, cat) {
