@@ -90,6 +90,15 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 @keyframes pulse{50%{opacity:.3}}
 .sheet{position:relative;background:var(--card);border-radius:var(--r-sheet);box-shadow:var(--shadow);padding:var(--s2) var(--s3) var(--s3)}
 .grab{width:40px;height:4px;border-radius:2px;background:rgba(20,20,26,.14);margin:0 auto var(--s2)}
+button.grabbtn{display:block;width:100%;height:24px;margin:calc(-1 * var(--s1)) 0 0;padding:0;cursor:pointer;touch-action:none}
+button.grabbtn .grab{margin:10px auto}
+.sumhead{display:flex;align-items:center;gap:var(--s1);width:100%;text-align:left;padding:0;cursor:pointer}
+.sumhead h2{flex:1}
+.sumhead .chev{width:20px;height:20px;color:var(--ink-3,#8a8a90);transition:transform .2s}
+#summary.min{padding-bottom:var(--s2)}
+#summary.min .ask,#summary.min .sub,#summary.min .ctas,#summary.min .soonrow,#summary.min #slabel{display:none}
+#summary.min .sumhead h2{font-size:17px;line-height:24px;letter-spacing:-.02em;margin-top:0!important}
+#summary.min .sumhead .chev{transform:rotate(180deg)}
 .sheet h2{font-weight:700;font-size:28px;line-height:32px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .sheet h2.store{font-size:24px;line-height:28px;letter-spacing:-.04em;margin-top:12px}
 .sheet .sub{margin-top:var(--s1);font-size:14px;line-height:20px;color:var(--ink-2);letter-spacing:-.01em}
@@ -276,14 +285,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
   </button></div>
 
   <section class="sheet" id="summary">
-    <div class="grab"></div>
+    <button class="grabbtn" id="sumgrab" type="button" aria-label="Show or hide this panel" aria-expanded="true"><div class="grab"></div></button>
     <div class="ask" id="ask" hidden>
       <svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
       <div><b>See where you are</b><p>Turn on location to see yourself on the map and the approved stores closest to you.</p>
         <div class="row"><button class="yes" id="askyes" type="button">Turn on location</button><button class="no" id="askno" type="button">Not now</button></div></div>
     </div>
     <div class="label" id="slabel">All of South Africa</div>
-    <h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2>
+    <button class="sumhead" id="sumhead" type="button" aria-controls="summary"><h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <p class="sub"><span id="b">0</span> brands · <span id="sh">Show only what matters.</span></p>
     <div class="ctas">
       <button class="cta" id="nearcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>Near me</button>
@@ -790,6 +799,14 @@ function locate(opts={}){
 }
 locBtn.onclick=()=>locate();$('nearcta').onclick=()=>locate();$('nretry').onclick=()=>{watchId=null;locate()};
 $('askyes').onclick=()=>locate();
+/* summary panel folds down to one line so the map is clear */
+function setMin(on){$('summary').classList.toggle('min',on);$('sumgrab').setAttribute('aria-expanded',String(!on));localStorage.setItem('suppo-min',on?'1':'0')}
+$('sumgrab').onclick=$('sumhead').onclick=()=>setMin(!$('summary').classList.contains('min'));
+{let y0=null;const S=$('summary');
+ S.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+ S.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;if(dy>40)setMin(true);else if(dy<-40)setMin(false)},{passive:true});}
+if(localStorage.getItem('suppo-min')==='1')setMin(true);
+map.on('dragstart',()=>{if(!$('summary').hidden)setMin(true)});
 $('askno').onclick=()=>{$('ask').hidden=true;localStorage.setItem('suppo-loc','no')};
 async function initLocation(){
   // already allowed → show you straight away; first visit → friendly prompt card
