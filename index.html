@@ -217,6 +217,11 @@ button.grabbtn .grab{margin:10px auto}
 .offer.best .op{color:var(--accent)}
 .offer.out .op,.offer.out b{color:var(--ink-3)}
 .typegrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tgroup{margin-top:16px}.tgroup .label{margin-bottom:2px}.tgroup .typegrid{margin-top:6px}
+.provlist{list-style:none;margin:12px 0 0;padding:0;max-height:50vh;overflow:auto}
+.provlist button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-bottom:1px solid var(--hairline);text-align:left;font-size:15px;letter-spacing:-.01em;color:var(--ink)}
+.provlist button b{flex:1;font-weight:600}.provlist button span{font-size:13px;color:var(--ink-2)}
+.provlist button.on b{color:var(--accent)}.provlist li:last-child button{border-bottom:0}
 .typegrid .chip{box-shadow:none;border:1px solid rgba(20,20,26,.18)}
 .typegrid .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .typegrid .chip small{color:var(--ink-3);font-weight:500}
@@ -359,6 +364,15 @@ button.grabbtn .grab{margin:10px auto}
     <div class="typegrid" id="tgrid"></div>
   </section>
 
+  <section class="sheet" id="prov" hidden>
+    <div class="grab"></div>
+    <button class="close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="label">Go to</div>
+    <h2 class="store" style="margin-top:4px">Province</h2>
+    <p class="sub">Jump the map to a province. Nothing is hidden: it only moves the map.</p>
+    <ul class="provlist" id="provlist"></ul>
+  </section>
+
   <section class="sheet" id="saved" hidden>
     <div class="grab"></div>
     <div class="label">On this phone</div>
@@ -394,6 +408,9 @@ const CONFIG={
   pin:{color:'#013D9F',stroke:'#FFFFFF',selected:'#14141A',haloOpacity:.16,radius:[4.5,6,9],haloRadius:[10,13,18],captionFromZoom:11.5},
   cluster:{color:'#013D9F',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
   me:{color:'#14141A'},                 // your-location dot (ink, so it never reads as a store pin)
+  provincesUrl:'data/provinces.json',   // province borders (Natural Earth, simplified)
+  province:{line:'#14141A',lineOpacity:.28,active:'#013D9F',label:'#6E6E78',labelsUntilZoom:8.5,linesUntilZoom:12},
+  logoPin:{size:50},                    // logo badges replace dots once store names show (pin.captionFromZoom)
   storesUrl:'data/stores.json',         // store list (pins improved by the pin bot)
   brandsUrl:'data/brands.json',         // hours, logos, contacts (brand-info bot)
   catalogueBase:'https://raw.githubusercontent.com/Gducharme111/suppo-prototype/catalogue-data/', // written daily by the catalogue bot
@@ -421,7 +438,15 @@ const ICON={
   ring:'<circle cx="12" cy="12" r="7"/><path d="M12 8v4l2.5 1.5"/>',
   dist:'<path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/>',
   box:'<path d="M4 7.5L12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  map:'<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
 };
+// product-type filter, grouped; types not listed (e.g. CBD & THC, Other) stay in store listings but aren't offered as a filter
+const TYPE_GROUPS=[
+  ['Performance & Training',['Amino acids','Creatine','Pre-workout','Hydration & electrolytes','Fat burners']],
+  ['Protein & Nutrition',['Protein','Mass gainers','Bars & snacks']],
+  ['Health & Wellness',['Collagen & joints','Vitamins & health','Test & hormone support']],
+  ['Apparel & Accessories',['Accessories & apparel']],
+];
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 function km(a,b){const r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.sqrt(x))}
@@ -472,7 +497,7 @@ function visibleStores(){
     &&(!F.dist||!me||km(me,s)<=F.dist)
     &&typeOk(s.brand));
 }
-const feat=s=>({type:'Feature',properties:{id:s.id,brand:s.brand,cap:SHORT[s.brand]||s.brand,store:s.name,addr:s.address,lat:s.lat,lon:s.lon},geometry:{type:'Point',coordinates:[s.lon,s.lat]}});
+const feat=s=>({type:'Feature',properties:{id:s.id,brand:s.brand,bi:'brand-'+BRANDS.indexOf(s.brand),cap:SHORT[s.brand]||s.brand,store:s.name,addr:s.address,lat:s.lat,lon:s.lon},geometry:{type:'Point',coordinates:[s.lon,s.lat]}});
 const fc=()=>({type:'FeatureCollection',features:visibleStores().map(feat)});
 const activeFilters=()=>F.hidden.size+(F.dist?1:0)+(F.open?1:0)+(F.type?1:0);
 
@@ -486,7 +511,9 @@ function renderChips(){
   open.onclick=()=>{F.open=!F.open;apply()};
   const type=h('button','chip f'+(F.type?' on':''));type.append(svg(ICON.box),F.type||'Product type');
   type.onclick=()=>{if(F.type){F.type=null;apply()}else openTypes()};
-  chipsEl.append(dist,open,type,h('span','chipsep'));
+  const pv=h('button','chip f'+(PROV?' on':''));pv.append(svg(ICON.map),PROV||'Province');
+  pv.onclick=openProv;
+  chipsEl.append(pv,dist,open,type,h('span','chipsep'));
   const all=h('button','chip all'+(F.hidden.size?' part':''),'All brands');
   all.onclick=()=>{F.hidden.clear();apply()};chipsEl.append(all);
   BRANDS.forEach(b=>{
@@ -500,8 +527,9 @@ function apply(){
   const vis=visibleStores(),n=vis.length,brands=new Set(vis.map(s=>s.brand)).size;
   $('n').textContent=n;$('b').textContent=brands;
   const bits=[];if(F.open)bits.push('open now');if(F.dist)bits.push(me?'within '+F.dist+' km':'finding you…');if(F.type)bits.push(F.type.toLowerCase());
-  $('sh').textContent=activeFilters()?(n+' of '+STORES.length+' shown'+(bits.length?' · '+bits.join(', '):'')):'Show only what matters.';
-  $('slabel').textContent=F.dist&&me?'Near you':'All of South Africa';
+  const inProv=PROV?vis.filter(x=>x.prov===PROV).length:0;
+  $('sh').textContent=PROV&&!activeFilters()?inProv+' in '+PROV:activeFilters()?(n+' of '+STORES.length+' shown'+(bits.length?' · '+bits.join(', '):'')):'Show only what matters.';
+  $('slabel').textContent=F.dist&&me?'Near you':(PROV||'All of South Africa');
   $('fbadge').textContent=activeFilters();$('ftoggle').classList.toggle('has',activeFilters()>0);
   if(map.getSource('stores'))map.getSource('stores').setData(fc());
   if(sel&&!vis.some(s=>s.id===sel.id))closeDetail();
@@ -510,10 +538,10 @@ function apply(){
 $('ftoggle').onclick=e=>{const b=e.currentTarget,o=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',o);chipsEl.classList.toggle('closed',!o)};
 
 /* ---------- sheets ---------- */
-const SHEETS=['summary','near','detail','cat','find','types','saved'];
+const SHEETS=['summary','near','detail','cat','find','types','prov','saved'];
 function showSheet(id){
   SHEETS.forEach(x=>$(x).hidden=x!==id);
-  document.body.classList.toggle('browsing',['cat','find','types','saved'].includes(id));
+  document.body.classList.toggle('browsing',['cat','find','types','prov','saved'].includes(id));
   $('tmap').classList.toggle('on',id!=='saved');$('tsaved').classList.toggle('on',id==='saved');
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{mode='summary';closeDetail()});
@@ -694,9 +722,14 @@ function openTypes(){
   loadAll().then(d=>{
     g.innerHTML='';if(!d){g.append(h('span','empty','Catalogues are unavailable right now.'));return}
     const count=d.types.map((t,ti)=>new Set(d.rows.filter(r=>r[10]===ti&&r[7]).map(r=>r[0])).size);
-    d.types.map((t,i)=>[t,count[i]]).filter(([t,c])=>c&&t!=='Other').sort((a,b)=>a[0].localeCompare(b[0])).forEach(([t,c])=>{
-      const b=h('button','chip'+(F.type===t?' on':''));b.append(t+' ',h('small',null,c+(c>1?' brands':' brand')));
-      b.onclick=()=>{F.type=t;apply();showSheet(mode==='near'?'near':'summary')};g.append(b);
+    TYPE_GROUPS.forEach(([gname,types])=>{
+      const items=types.map(t=>[t,count[d.types.indexOf(t)]||0]).filter(([t,c])=>c);if(!items.length)return;
+      const sec=h('div','tgroup'),grid=h('div','typegrid');sec.append(h('div','label',gname),grid);
+      items.forEach(([t,c])=>{
+        const b=h('button','chip'+(F.type===t?' on':''));b.append(t+' ',h('small',null,c+(c>1?' brands':' brand')));
+        b.onclick=()=>{F.type=t;apply();showSheet(mode==='near'?'near':'summary')};grid.append(b);
+      });
+      g.append(sec);
     });
   });
 }
@@ -821,6 +854,49 @@ const tip=$('tip');
 function showTip(f){const p=f.properties,pt=map.project(f.geometry.coordinates);$('tb').textContent=p.brand;$('ts').textContent=p.store;$('ta').textContent=p.addr;const w=tip.offsetWidth;tip.style.left=Math.min(Math.max(pt.x,w/2+8),innerWidth-w/2-8)+'px';tip.style.top=pt.y+'px';tip.classList.add('on')}
 const hideTip=()=>tip.classList.remove('on');
 
+/* ---------- provinces: borders, labels, jump-to ---------- */
+let PROVS=null,PROV=null;
+const PROV_LABEL={'Western Cape':[20.6,-33.35],'Eastern Cape':[26.3,-32.2],'Northern Cape':[21.6,-29.6],'Free State':[26.6,-28.65],'KwaZulu-Natal':[30.65,-28.75],
+  'North West':[25.6,-26.45],'Gauteng':[28.12,-26.05],'Mpumalanga':[30.35,-25.75],'Limpopo':[29.35,-23.65]};
+function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+const provOf=s=>PROVS&&(PROVS.features.find(f=>f.geometry.coordinates.some(p=>inRing(s.lon,s.lat,p[0])&&!p.slice(1).some(hole=>inRing(s.lon,s.lat,hole))))||{properties:{}}).properties.name;
+function goProv(name){
+  PROV=name||null;
+  mode='summary';if(sel)closeDetail();showSheet('summary');apply();
+  if(map.getLayer('prov-active'))map.setFilter('prov-active',['==',['get','name'],PROV||'']);
+  const p=pad(),f=PROVS&&PROVS.features.find(x=>x.properties.name===PROV);
+  if(f){const b=f.properties.bbox;map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:p,duration:700})}
+  else map.fitBounds(CONFIG.bounds,{padding:p,duration:700});
+}
+function openProv(){
+  showSheet('prov');const ul=$('provlist');ul.innerHTML='';
+  if(!PROVS){ul.append(h('li','empty','Loading provinces…'));return}
+  const counts={};STORES.forEach(s=>{const n=s.prov;if(n)counts[n]=(counts[n]||0)+1});
+  const row=(name,label,n)=>{const li=h('li'),b=h('button',PROV===name?'on':'');b.type='button';b.append(h('b',null,label),h('span',null,n+(n===1?' store':' stores')),svg(ICON.chev));b.onclick=()=>goProv(name);li.append(b);ul.append(li)};
+  row(null,'All of South Africa',STORES.length);
+  PROVS.features.map(f=>f.properties.name).sort((a,b)=>(counts[b]||0)-(counts[a]||0)||a.localeCompare(b)).forEach(n=>row(n,n,counts[n]||0));
+}
+const provReady=getJSON(CONFIG.provincesUrl).then(d=>{PROVS=d;return d}).catch(()=>null);
+
+/* ---------- logo badges: a round brand badge with a point, drawn once per brand ---------- */
+function loadImg(src){return new Promise(r=>{if(!src)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src})}
+async function brandBadge(brand){
+  const S=CONFIG.logoPin.size,dpr=2,W=S*dpr,H=Math.round(S*1.22)*dpr,R=W/2-3*dpr,cx=W/2,cy=W/2;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  // shadow + pin shape: circle with a short point underneath
+  x.save();x.shadowColor='rgba(20,20,26,.28)';x.shadowBlur=6*dpr;x.shadowOffsetY=2*dpr;
+  x.beginPath();x.arc(cx,cy,R,Math.PI*.62,Math.PI*.38,false);x.lineTo(cx,H-2*dpr);x.closePath();
+  x.fillStyle='#013D9F';x.fill();x.restore();
+  x.beginPath();x.arc(cx,cy,R-2.5*dpr,0,Math.PI*2);x.fillStyle='#FFFFFF';x.fill();
+  const i=INFO[brand]||{},img=await loadImg(i.icon);
+  x.save();x.beginPath();x.arc(cx,cy,R-4.5*dpr,0,Math.PI*2);x.clip();
+  if(img){const r=R-4.5*dpr,k=Math.min(2*r/img.width,2*r/img.height)*(i.icon?1:.86),w=img.width*k,h2=img.height*k;x.drawImage(img,cx-w/2,cy-h2/2,w,h2)}
+  else{x.fillStyle='#013D9F';x.font=`700 ${15*dpr}px Inter,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    x.fillText(brand.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),cx,cy+dpr)}
+  x.restore();
+  return {img:x.getImageData(0,0,W,H),dpr};
+}
+
 /* ---------- load data, then draw ---------- */
 const dataReady=Promise.all([
   getJSON(CONFIG.storesUrl),
@@ -831,6 +907,7 @@ const dataReady=Promise.all([
   INFO=br.brands||{};
   apply();savedBadge();
 });
+Promise.all([dataReady,provReady]).then(()=>{STORES.forEach(s=>s.prov=provOf(s))});
 map.on('load',async()=>{
   for(const [id,props] of Object.entries(CONFIG.basemapTweaks||{})){if(!map.getLayer(id))continue;for(const [k,v] of Object.entries(props)){try{map.setPaintProperty(id,k,v)}catch(e){}}}
   for(const l of map.getStyle().layers){if(l.type==='symbol'){try{map.setPaintProperty(l.id,'text-color',CONFIG.basemapLabelColor);map.setPaintProperty(l.id,'text-halo-color',CONFIG.basemapLabelHalo)}catch(e){}}}
@@ -841,21 +918,41 @@ map.on('load',async()=>{
   map.addSource('me',{type:'geojson',data:meData()});
   const cl=['has','point_count'],pt=['!',['has','point_count']];
   const step=(a,b,c)=>['step',['get','point_count'],a,5,b,12,c];
+  const PV=CONFIG.province,pd=await provReady;
+  if(pd){
+    map.addSource('prov',{type:'geojson',data:pd});
+    map.addSource('prov-lbl',{type:'geojson',data:{type:'FeatureCollection',features:pd.features.map(f=>({type:'Feature',properties:{name:f.properties.name},geometry:{type:'Point',coordinates:PROV_LABEL[f.properties.name]||[(f.properties.bbox[0]+f.properties.bbox[2])/2,(f.properties.bbox[1]+f.properties.bbox[3])/2]}}))}});
+    map.addLayer({id:'prov-line',type:'line',source:'prov',maxzoom:PV.linesUntilZoom,layout:{'line-join':'round'},paint:{'line-color':PV.line,'line-opacity':['interpolate',['linear'],['zoom'],4,PV.lineOpacity,10,PV.lineOpacity*.7,PV.linesUntilZoom,0],'line-width':['interpolate',['linear'],['zoom'],4,.8,8,1.4,11,1.8],'line-dasharray':[3,2]}});
+    map.addLayer({id:'prov-active',type:'line',source:'prov',filter:['==',['get','name'],''],layout:{'line-join':'round'},paint:{'line-color':PV.active,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],4,1.6,10,2.6]}});
+    map.addLayer({id:'prov-name',type:'symbol',source:'prov-lbl',maxzoom:PV.labelsUntilZoom,layout:{'text-field':['upcase',['get','name']],'text-font':['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],4,9.5,7,12],'text-letter-spacing':.12,'text-max-width':7,'text-padding':4},paint:{'text-color':PV.label,'text-halo-color':'rgba(239,237,232,.95)','text-halo-width':1.4,'text-opacity':['interpolate',['linear'],['zoom'],PV.labelsUntilZoom-1,1,PV.labelsUntilZoom,0]}});
+  }
+  // brand badges (shown once store names show)
+  const badges=await Promise.all(BRANDS.map(brandBadge));
+  badges.forEach((b,i)=>{if(!map.hasImage('brand-'+i))map.addImage('brand-'+i,b.img,{pixelRatio:b.dpr})});
   map.addLayer({id:'me-acc',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-opacity':.07,'circle-stroke-color':CONFIG.me.color,'circle-stroke-opacity':.18,'circle-stroke-width':1,'circle-radius':accRadius(),'circle-pitch-alignment':'map'}});
   map.addLayer({id:'cl-halo',type:'circle',source:'stores',filter:cl,paint:{'circle-color':C.color,'circle-opacity':C.haloOpacity,'circle-radius':step(R[0]+9,R[1]+10,R[2]+11)}});
   map.addLayer({id:'cl',type:'circle',source:'stores',filter:cl,paint:{'circle-color':C.color,'circle-stroke-color':C.stroke,'circle-stroke-width':2.5,'circle-radius':step(R[0],R[1],R[2])}});
   map.addLayer({id:'cl-n',type:'symbol',source:'stores',filter:cl,layout:{'text-field':['get','point_count_abbreviated'],'text-font':C.textFont,'text-size':13,'text-allow-overlap':true},paint:{'text-color':C.text}});
-  map.addLayer({id:'pin-halo',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-opacity':P.haloOpacity,'circle-radius':['interpolate',['linear'],['zoom'],4,P.haloRadius[0],10,P.haloRadius[1],15,P.haloRadius[2]]}});
-  map.addLayer({id:'pin',type:'circle',source:'stores',filter:pt,paint:{'circle-color':P.color,'circle-stroke-color':P.stroke,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,P.radius[0],10,P.radius[1],15,P.radius[2]]}});
-  map.addLayer({id:'pin-cap',type:'symbol',source:'stores',filter:pt,minzoom:P.captionFromZoom,layout:{'text-field':['get','cap'],'text-font':['Montserrat Medium','Open Sans Regular','Noto Sans Regular'],'text-size':11,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#14141A','text-halo-color':'rgba(255,255,255,.95)','text-halo-width':1.6}});
+  map.addLayer({id:'pin-halo',type:'circle',source:'stores',filter:pt,maxzoom:P.captionFromZoom,paint:{'circle-color':P.color,'circle-opacity':P.haloOpacity,'circle-radius':['interpolate',['linear'],['zoom'],4,P.haloRadius[0],10,P.haloRadius[1],15,P.haloRadius[2]]}});
+  map.addLayer({id:'pin',type:'circle',source:'stores',filter:pt,maxzoom:P.captionFromZoom,paint:{'circle-color':P.color,'circle-stroke-color':P.stroke,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,P.radius[0],10,P.radius[1],15,P.radius[2]]}});
+  map.addLayer({id:'pin-logo',type:'symbol',source:'stores',filter:pt,minzoom:P.captionFromZoom,layout:{'icon-image':['get','bi'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':['interpolate',['linear'],['zoom'],P.captionFromZoom,.86,15,1],'symbol-sort-key':['-',0,['get','lat']]}});
+  map.addLayer({id:'pin-cap',type:'symbol',source:'stores',filter:pt,minzoom:P.captionFromZoom,layout:{'text-field':['get','cap'],'text-font':['Montserrat Medium','Open Sans Regular','Noto Sans Regular'],'text-size':11,'text-offset':[0,.35],'text-anchor':'top','text-optional':true},paint:{'text-color':'#14141A','text-halo-color':'rgba(255,255,255,.95)','text-halo-width':1.6}});
   map.addLayer({id:'me-halo',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-opacity':.14,'circle-radius':16}});
   map.addLayer({id:'me',type:'circle',source:'me',paint:{'circle-color':CONFIG.me.color,'circle-stroke-color':'#FFFFFF','circle-stroke-width':3,'circle-radius':7}});
-  map.addLayer({id:'sel-ring',type:'circle',source:'sel',paint:{'circle-color':'rgba(0,0,0,0)','circle-stroke-color':P.selected,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,10,10,12,15,16]}});
+  map.addLayer({id:'sel-logo',type:'symbol',source:'sel',minzoom:P.captionFromZoom,layout:{'icon-image':['get','bi'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':1.18}});
+  map.addLayer({id:'sel-ring',type:'circle',source:'sel',maxzoom:P.captionFromZoom,paint:{'circle-color':'rgba(0,0,0,0)','circle-stroke-color':P.selected,'circle-stroke-width':2,'circle-radius':['interpolate',['linear'],['zoom'],4,10,10,12,15,16]}});
   const cur=v=>map.getCanvas().style.cursor=v;
+  let hit=false;
+  for(const L of ['pin-logo','sel-logo']){
+    map.on('mouseenter',L,()=>cur('pointer'));map.on('mouseleave',L,()=>{cur('');hideTip()});
+    map.on('mousemove',L,e=>{if(matchMedia('(hover:hover)').matches)showTip(e.features[0])});
+    map.on('click',L,e=>{hit=true;hideTip();const f=e.features[0];openDetail({id:f.properties.id});focus(f.geometry.coordinates)});
+  }
+  if(pd){map.on('mouseenter','prov-name',()=>cur('pointer'));map.on('mouseleave','prov-name',()=>cur(''));
+    map.on('click','prov-name',e=>{hit=true;goProv(e.features[0].properties.name)});}
   map.on('mouseenter','pin',()=>cur('pointer'));
   map.on('mouseleave','pin',()=>{cur('');hideTip()});
   map.on('mousemove','pin',e=>{if(matchMedia('(hover:hover)').matches)showTip(e.features[0])});
-  let hit=false;
   map.on('click','pin',e=>{hit=true;hideTip();const f=e.features[0];openDetail({id:f.properties.id});focus(f.geometry.coordinates)});
   map.on('mouseenter','cl',()=>cur('pointer'));map.on('mouseleave','cl',()=>cur(''));
   map.on('click','cl',async e=>{hit=true;const f=e.features[0];const z=await map.getSource('stores').getClusterExpansionZoom(f.properties.cluster_id);map.easeTo({center:f.geometry.coordinates,zoom:z+.4,duration:600})});
