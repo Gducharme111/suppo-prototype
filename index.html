@@ -888,7 +888,7 @@ async function brandBadge(brand){
   x.beginPath();x.arc(cx,cy,R,Math.PI*.62,Math.PI*.38,false);x.lineTo(cx,H-2*dpr);x.closePath();
   x.fillStyle='#013D9F';x.fill();x.restore();
   x.beginPath();x.arc(cx,cy,R-2.5*dpr,0,Math.PI*2);x.fillStyle='#FFFFFF';x.fill();
-  const i=INFO[brand]||{},img=await loadImg(i.icon);
+  const i=INFO[brand]||{},img=await loadImg(i.icon||(i.logoSquare&&i.logo));
   x.save();x.beginPath();x.arc(cx,cy,R-4.5*dpr,0,Math.PI*2);x.clip();
   if(img){const r=R-4.5*dpr,k=Math.min(2*r/img.width,2*r/img.height)*(i.icon?1:.86),w=img.width*k,h2=img.height*k;x.drawImage(img,cx-w/2,cy-h2/2,w,h2)}
   else{x.fillStyle='#013D9F';x.font=`700 ${15*dpr}px Inter,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';
