@@ -96,7 +96,7 @@ button.grabbtn .grab{margin:10px auto}
 .sumhead h2{flex:1}
 .sumhead .chev{width:20px;height:20px;color:var(--ink-3,#8a8a90);transition:transform .2s}
 #summary.min{padding-bottom:var(--s2)}
-#summary.min .ask,#summary.min .sub,#summary.min .ctas,#summary.min .soonrow,#summary.min #slabel{display:none}
+#summary.min .ask,#summary.min .sub,#summary.min .ctas,#summary.min .soonrow{display:none}
 #summary.min .sumhead h2{font-size:17px;line-height:24px;letter-spacing:-.02em;margin-top:0!important}
 #summary.min .sumhead .chev{transform:rotate(180deg)}
 .sheet h2{font-weight:700;font-size:28px;line-height:32px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
@@ -218,6 +218,8 @@ button.grabbtn .grab{margin:10px auto}
 .offer.out .op,.offer.out b{color:var(--ink-3)}
 .typegrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .tgroup{margin-top:16px}.tgroup .label{margin-bottom:2px}.tgroup .typegrid{margin-top:6px}
+.slrow{display:flex;align-items:center;gap:8px}.linkbtn{font-size:12px;font-weight:600;color:var(--accent);padding:2px 0}
+#summary.min .slrow{margin-bottom:2px}
 .provlist{list-style:none;margin:12px 0 0;padding:0;max-height:50vh;overflow:auto}
 .provlist button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-bottom:1px solid var(--hairline);text-align:left;font-size:15px;letter-spacing:-.01em;color:var(--ink)}
 .provlist button b{flex:1;font-weight:600}.provlist button span{font-size:13px;color:var(--ink-2)}
@@ -296,7 +298,7 @@ button.grabbtn .grab{margin:10px auto}
       <div><b>See where you are</b><p>Turn on location to see yourself on the map and the approved stores closest to you.</p>
         <div class="row"><button class="yes" id="askyes" type="button">Turn on location</button><button class="no" id="askno" type="button">Not now</button></div></div>
     </div>
-    <div class="label" id="slabel">All of South Africa</div>
+    <div class="slrow"><span class="label" id="slabel">All of South Africa</span><button class="linkbtn" id="provchange" type="button" hidden>Change</button></div>
     <button class="sumhead" id="sumhead" type="button" aria-controls="summary"><h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <p class="sub"><span id="b">0</span> brands · <span id="sh">Show only what matters.</span></p>
     <div class="ctas">
@@ -409,7 +411,7 @@ const CONFIG={
   cluster:{color:'#013D9F',stroke:'#FFFFFF',haloOpacity:.14,text:'#FFFFFF',textFont:['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],radiusSteps:[15,19,24]},
   me:{color:'#14141A'},                 // your-location dot (ink, so it never reads as a store pin)
   provincesUrl:'data/provinces.json',   // province borders (Natural Earth, simplified)
-  province:{line:'#14141A',lineOpacity:.28,active:'#013D9F',label:'#6E6E78',labelsUntilZoom:8.5,linesUntilZoom:12},
+  province:{tapUntilZoom:9,line:'#14141A',lineOpacity:.28,active:'#013D9F',label:'#6E6E78',labelsUntilZoom:8.5,linesUntilZoom:12},
   logoPin:{size:50},                    // logo badges replace dots once store names show (pin.captionFromZoom)
   storesUrl:'data/stores.json',         // store list (pins improved by the pin bot)
   brandsUrl:'data/brands.json',         // hours, logos, contacts (brand-info bot)
@@ -529,7 +531,7 @@ function apply(){
   const bits=[];if(F.open)bits.push('open now');if(F.dist)bits.push(me?'within '+F.dist+' km':'finding you…');if(F.type)bits.push(F.type.toLowerCase());
   const inProv=PROV?vis.filter(x=>x.prov===PROV).length:0;
   $('sh').textContent=PROV&&!activeFilters()?inProv+' in '+PROV:activeFilters()?(n+' of '+STORES.length+' shown'+(bits.length?' · '+bits.join(', '):'')):'Show only what matters.';
-  $('slabel').textContent=F.dist&&me?'Near you':(PROV||'All of South Africa');
+  $('slabel').textContent=F.dist&&me?'Near you':(PROV||'All of South Africa');$('provchange').hidden=!PROV||!!(F.dist&&me);
   $('fbadge').textContent=activeFilters();$('ftoggle').classList.toggle('has',activeFilters()>0);
   if(map.getSource('stores'))map.getSource('stores').setData(fc());
   if(sel&&!vis.some(s=>s.id===sel.id))closeDetail();
@@ -778,7 +780,7 @@ function accRadius(){          // accuracy circle in pixels, by zoom (metres →
 function setMe(){
   if(!map.getSource('me'))return;
   map.getSource('me').setData(meData());
-  map.setPaintProperty('me-acc','circle-radius',accRadius());
+  if(map.getLayer('me-acc'))map.setPaintProperty('me-acc','circle-radius',accRadius());
   if(sel)$('dd').textContent=fmtKm(km(me,sel))+' away';
 }
 function nearest(){return visibleStores().map(s=>({s,k:km(me,s)})).sort((a,b)=>a.k-b.k)}
@@ -862,7 +864,7 @@ function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){co
 const provOf=s=>PROVS&&(PROVS.features.find(f=>f.geometry.coordinates.some(p=>inRing(s.lon,s.lat,p[0])&&!p.slice(1).some(hole=>inRing(s.lon,s.lat,hole))))||{properties:{}}).properties.name;
 function goProv(name){
   PROV=name||null;
-  mode='summary';if(sel)closeDetail();showSheet('summary');apply();
+  mode='summary';if(sel)closeDetail();showSheet('summary');if(PROV)setMin(true);apply();
   if(map.getLayer('prov-active'))map.setFilter('prov-active',['==',['get','name'],PROV||'']);
   const p=pad(),f=PROVS&&PROVS.features.find(x=>x.properties.name===PROV);
   if(f){const b=f.properties.bbox;map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:p,duration:700})}
@@ -876,6 +878,7 @@ function openProv(){
   row(null,'All of South Africa',STORES.length);
   PROVS.features.map(f=>f.properties.name).sort((a,b)=>(counts[b]||0)-(counts[a]||0)||a.localeCompare(b)).forEach(n=>row(n,n,counts[n]||0));
 }
+$('provchange').onclick=openProv;
 const provReady=getJSON(CONFIG.provincesUrl).then(d=>{PROVS=d;return d}).catch(()=>null);
 
 /* ---------- logo badges: a round brand badge with a point, drawn once per brand ---------- */
@@ -922,6 +925,7 @@ map.on('load',async()=>{
   if(pd){
     map.addSource('prov',{type:'geojson',data:pd});
     map.addSource('prov-lbl',{type:'geojson',data:{type:'FeatureCollection',features:pd.features.map(f=>({type:'Feature',properties:{name:f.properties.name},geometry:{type:'Point',coordinates:PROV_LABEL[f.properties.name]||[(f.properties.bbox[0]+f.properties.bbox[2])/2,(f.properties.bbox[1]+f.properties.bbox[3])/2]}}))}});
+    map.addLayer({id:'prov-fill',type:'fill',source:'prov',maxzoom:PV.tapUntilZoom,paint:{'fill-color':PV.active,'fill-opacity':0}});
     map.addLayer({id:'prov-line',type:'line',source:'prov',maxzoom:PV.linesUntilZoom,layout:{'line-join':'round'},paint:{'line-color':PV.line,'line-opacity':['interpolate',['linear'],['zoom'],4,PV.lineOpacity,10,PV.lineOpacity*.7,PV.linesUntilZoom,0],'line-width':['interpolate',['linear'],['zoom'],4,.8,8,1.4,11,1.8],'line-dasharray':[3,2]}});
     map.addLayer({id:'prov-active',type:'line',source:'prov',filter:['==',['get','name'],''],layout:{'line-join':'round'},paint:{'line-color':PV.active,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],4,1.6,10,2.6]}});
     map.addLayer({id:'prov-name',type:'symbol',source:'prov-lbl',maxzoom:PV.labelsUntilZoom,layout:{'text-field':['upcase',['get','name']],'text-font':['Montserrat SemiBold','Open Sans Bold','Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],4,9.5,7,12],'text-letter-spacing':.12,'text-max-width':7,'text-padding':4},paint:{'text-color':PV.label,'text-halo-color':'rgba(239,237,232,.95)','text-halo-width':1.4,'text-opacity':['interpolate',['linear'],['zoom'],PV.labelsUntilZoom-1,1,PV.labelsUntilZoom,0]}});
@@ -949,7 +953,16 @@ map.on('load',async()=>{
     map.on('click',L,e=>{hit=true;hideTip();const f=e.features[0];openDetail({id:f.properties.id});focus(f.geometry.coordinates)});
   }
   if(pd){map.on('mouseenter','prov-name',()=>cur('pointer'));map.on('mouseleave','prov-name',()=>cur(''));
-    map.on('click','prov-name',e=>{hit=true;goProv(e.features[0].properties.name)});}
+    map.on('click','prov-name',e=>{hit=true;goProv(e.features[0].properties.name)});
+    // tap anywhere inside another province (not on a store) to jump there
+    map.on('click',e=>{
+      if(hit||map.getZoom()>=PV.tapUntilZoom)return;
+      if(map.queryRenderedFeatures(e.point,{layers:['pin','cl','pin-logo','sel-logo','prov-name'].filter(l=>map.getLayer(l))}).length)return;
+      const f=map.queryRenderedFeatures(e.point,{layers:['prov-fill']})[0];
+      if(f&&f.properties.name!==PROV){hit=true;goProv(f.properties.name)}
+    });
+    map.on('mousemove','prov-fill',e=>{if(map.getZoom()<PV.tapUntilZoom&&e.features[0].properties.name!==PROV&&!map.queryRenderedFeatures(e.point,{layers:['pin','cl']}).length)cur('pointer')});
+    map.on('mouseleave','prov-fill',()=>cur(''));}
   map.on('mouseenter','pin',()=>cur('pointer'));
   map.on('mouseleave','pin',()=>{cur('');hideTip()});
   map.on('mousemove','pin',e=>{if(matchMedia('(hover:hover)').matches)showTip(e.features[0])});
