@@ -300,7 +300,7 @@ button.grabbtn .grab{margin:10px auto}
     </div>
     <div class="slrow"><span class="label" id="slabel">All of South Africa</span><button class="linkbtn" id="provchange" type="button" hidden>Change</button></div>
     <button class="sumhead" id="sumhead" type="button" aria-controls="summary"><h2 style="margin-top:4px"><span id="n">0</span> supplement stores</h2><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-    <p class="sub"><span id="b">0</span> brands · <span id="sh">Show only what matters.</span></p>
+    <p class="sub"><span id="bwrap"><span id="b">0</span> brands · </span><span id="sh">Show only what matters.</span></p>
     <div class="ctas">
       <button class="cta" id="nearcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>Near me</button>
       <button class="cta" id="findcta" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Find a product</button>
@@ -526,11 +526,13 @@ function renderChips(){
 }
 function apply(){
   renderChips();
-  const vis=visibleStores(),n=vis.length,brands=new Set(vis.map(s=>s.brand)).size;
-  $('n').textContent=n;$('b').textContent=brands;
+  const vis=visibleStores(),byProv=PROV&&!(F.dist&&me);
+  const pool=byProv?vis.filter(x=>x.prov===PROV):vis,n=pool.length,brands=new Set(pool.map(s=>s.brand)).size;
+  $('n').textContent=n||'No';$('n').parentNode.lastChild.textContent=n===1?' supplement store':' supplement stores';$('b').textContent=brands;$('bwrap').hidden=!n;$('bwrap').lastChild.textContent=brands===1?' brand · ':' brands · ';
   const bits=[];if(F.open)bits.push('open now');if(F.dist)bits.push(me?'within '+F.dist+' km':'finding you…');if(F.type)bits.push(F.type.toLowerCase());
-  const inProv=PROV?vis.filter(x=>x.prov===PROV).length:0;
-  $('sh').textContent=PROV&&!activeFilters()?inProv+' in '+PROV:activeFilters()?(n+' of '+STORES.length+' shown'+(bits.length?' · '+bits.join(', '):'')):'Show only what matters.';
+  const total=byProv?STORES.filter(x=>x.prov===PROV).length:STORES.length;
+  $('sh').textContent=activeFilters()?(n+' of '+total+' shown'+(bits.length?' · '+bits.join(', '):''))
+    :byProv?(n?'of '+STORES.length+' across South Africa':'None of our '+STORES.length+' approved stores are here yet'):'Show only what matters.';
   $('slabel').textContent=F.dist&&me?'Near you':(PROV||'All of South Africa');$('provchange').hidden=!PROV||!!(F.dist&&me);
   $('fbadge').textContent=activeFilters();$('ftoggle').classList.toggle('has',activeFilters()>0);
   if(map.getSource('stores'))map.getSource('stores').setData(fc());
