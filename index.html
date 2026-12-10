@@ -116,7 +116,7 @@ button.grabbtn .grab{margin:10px auto}
 .btn.sec{background:var(--card);color:var(--ink);border:1px solid rgba(20,20,26,.18)}
 .btn.pri{background:var(--accent);color:#fff}
 .btn.sm{height:40px;flex:none;padding:0 16px;font-size:13.5px;border-radius:12px}
-.sheet .close,.sheet .save{position:absolute;top:var(--s2);right:var(--s2);width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--ink-2)}
+.sheet .close,.sheet .save{position:absolute;z-index:3;top:var(--s2);right:var(--s2);width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--ink-2)}
 .sheet .close svg,.sheet .save svg{width:16px;height:16px}
 .sheet .save{right:56px}
 .save[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -220,6 +220,30 @@ button.grabbtn .grab{margin:10px auto}
 .tgroup{margin-top:16px}.tgroup .label{margin-bottom:2px}.tgroup .typegrid{margin-top:6px}
 .slrow{display:flex;align-items:center;gap:8px}.linkbtn{font-size:12px;font-weight:600;color:var(--accent);padding:2px 0}
 #summary.min .slrow{margin-bottom:2px}
+.cover{position:relative;display:block;width:100%;height:144px;margin:14px 0 14px;padding:0;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cover .pk{position:absolute;border-radius:14px;background:#D9D6CE center/cover no-repeat;box-shadow:0 1px 2px rgba(20,20,26,.12)}
+.cover .pk1{left:10px;right:10px;top:-6px;bottom:6px;opacity:.85}
+#detail .cover{margin-top:44px}
+.cover .pk2{left:22px;right:22px;top:-12px;bottom:12px;opacity:.6}
+.cover .ci{position:absolute;inset:0;border-radius:16px;overflow:hidden;background:#D9D6CE;box-shadow:0 2px 10px -4px rgba(20,20,26,.35)}
+.cover .ci img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+.cover .ci img.in{opacity:1}
+.cover .cn{position:absolute;right:10px;bottom:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;background:rgba(20,20,26,.72);color:#fff;font-size:12px;font-weight:600;letter-spacing:-.01em;backdrop-filter:blur(6px)}
+.cover .cn svg{width:14px;height:14px}
+.cover:active .ci{transform:scale(.99)}
+.gal{position:fixed;inset:0;z-index:60;background:#0E0E12;display:flex;flex-direction:column;color:#fff}
+.gal[hidden]{display:none}
+.gal header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+.gal header b{flex:1;font-size:15px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal header span{font-size:13px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.gal header button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;color:#fff}
+.gtrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.gtrack::-webkit-scrollbar{display:none}
+.gtrack figure{flex:none;width:100%;height:100%;margin:0;scroll-snap-align:center;display:grid;place-items:center;padding:0 8px}
+.gtrack img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.gthumbs{display:flex;gap:8px;justify-content:center;padding:12px 16px calc(env(safe-area-inset-bottom) + 16px);overflow-x:auto}
+.gthumbs button{flex:none;width:52px;height:40px;border-radius:8px;background:#2A2A30 center/cover no-repeat;opacity:.5;outline-offset:2px}
+.gthumbs button.on{opacity:1;outline:2px solid #fff}
 .provlist{list-style:none;margin:12px 0 0;padding:0;max-height:50vh;overflow:auto}
 .provlist button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-bottom:1px solid var(--hairline);text-align:left;font-size:15px;letter-spacing:-.01em;color:var(--ink)}
 .provlist button b{flex:1;font-weight:600}.provlist button span{font-size:13px;color:var(--ink-2)}
@@ -322,6 +346,7 @@ button.grabbtn .grab{margin:10px auto}
     <div class="grab"></div>
     <button class="save" id="dsave" aria-pressed="false" aria-label="Save store"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg></button>
     <button class="close" id="dclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="cover" id="dcover" type="button" hidden aria-label="Show store photos"><span class="pk pk2"></span><span class="pk pk1"></span><span class="ci"><img id="dcimg" alt="" decoding="async" fetchpriority="high"></span><span class="cn"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="9" cy="10.5" r="1.6"/><path d="M20.5 15.5l-5-4.5-8 7.5"/></svg><span id="dcn"></span></span></button>
     <div class="tagline2"><span id="dlogo"></span><span class="tagchip"><i></i><span id="db"></span></span><span class="dist" id="dd"></span></div>
     <h2 class="store" id="ds"></h2>
     <p class="addr" id="da"></p>
@@ -391,6 +416,12 @@ button.grabbtn .grab{margin:10px auto}
   <header><b id="vtitle">3D store</b><button class="iconbtn" id="vclose" aria-label="Close 3D view"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div id="vbox" style="flex:1;display:flex"></div>
   <p class="hint">Drag to look around · pinch to zoom</p>
+</div>
+
+<div class="gal" id="gal" hidden role="dialog" aria-label="Store photos">
+  <header><b id="gtitle"></b><span id="gcount"></span><button id="gclose" type="button" aria-label="Close photos"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="gtrack" id="gtrack"></div>
+  <div class="gthumbs" id="gthumbs"></div>
 </div>
 
 <div class="tip" id="tip"><div class="label" id="tb"></div><b id="ts"></b><span id="ta"></span></div>
@@ -589,12 +620,51 @@ function openDetail(s){
   if(I.phone){const a=h('a');a.href='tel:'+I.phone;a.append(svg(ICON.phone),'Call');con.append(a)}
   if(I.whatsapp){const a=h('a');a.href='https://wa.me/'+I.whatsapp.replace(/\D/g,'');a.target='_blank';a.rel='noopener';a.append(svg(ICON.chat),'WhatsApp');con.append(a)}
   if(I.site){const a=h('a');a.href=I.site;a.target='_blank';a.rel='noopener';a.append(svg(ICON.globe),host(I.site));con.append(a)}
+  showCover(s);
   $('d3d').hidden=!s.model;
   $('dsave').setAttribute('aria-pressed',store_.stores.includes(s.id));
   prodLabel(s.brand);
   showSheet('detail');
   if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[feat(s)]});
 }
+// the locate button rides on top of the panel; hide it when a tall panel would push it into the top bar
+new ResizeObserver(()=>{const l=document.querySelector('.locrow');if(!l)return;l.style.visibility='';
+  const t=document.querySelector('.top').getBoundingClientRect().bottom;if(l.getBoundingClientRect().top<t+4)l.style.visibility='hidden'}).observe(document.querySelector('.bottom'));
+/* ---------- store photos: cover with the next photos peeking behind, tap for the gallery ---------- */
+const photoUrl=(s,hsh,big)=>'assets/stores/'+s.id+'/'+hsh+(big?'':'-s')+'.webp';
+function showCover(s){
+  const c=$('dcover'),ph=s.photos||[];c.hidden=!ph.length;if(!ph.length)return;
+  const im=$('dcimg');im.classList.remove('in');im.onload=()=>im.classList.add('in');
+  c.querySelector('.ci').style.background=s.photoBg||'#D9D6CE';
+  im.src=photoUrl(s,ph[0]);if(im.complete&&im.naturalWidth)im.classList.add('in');
+  const [p1,p2]=c.querySelectorAll('.pk1,.pk2');
+  p1.hidden=ph.length<2;p2.hidden=ph.length<3;
+  p1.style.backgroundImage=ph[1]?'url('+photoUrl(s,ph[1])+')':'';p2.style.backgroundImage=ph[2]?'url('+photoUrl(s,ph[2])+')':'';
+  $('dcn').textContent=ph.length>1?'1 / '+ph.length:'1 photo';
+  c.setAttribute('aria-label',ph.length>1?'Show all '+ph.length+' store photos':'Show store photo');
+}
+function openGallery(s,start=0){
+  const ph=s.photos||[];if(!ph.length)return;
+  const g=$('gal'),tr=$('gtrack'),th=$('gthumbs');tr.innerHTML='';th.innerHTML='';
+  $('gtitle').textContent=s.brand+' · '+s.name;
+  ph.forEach((hsh,i)=>{
+    const f=h('figure'),im=new Image();im.alt=s.brand+' '+s.name+', photo '+(i+1);im.decoding='async';
+    im.src=photoUrl(s,hsh);                                   // the small one is already cached: shows at once
+    const big=new Image();big.onload=()=>{im.src=big.src};big.src=photoUrl(s,hsh,true);   // then the sharp one
+    f.append(im);tr.append(f);
+    const b=h('button');b.type='button';b.setAttribute('aria-label','Photo '+(i+1));b.style.backgroundImage='url('+photoUrl(s,hsh)+')';
+    b.onclick=()=>tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'});th.append(b);
+  });
+  th.hidden=ph.length<2;
+  const mark=()=>{const i=Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth));$('gcount').textContent=(i+1)+' / '+ph.length;[...th.children].forEach((b,k)=>b.classList.toggle('on',k===i))};
+  tr.onscroll=()=>requestAnimationFrame(mark);
+  g.hidden=false;tr.scrollLeft=start*tr.clientWidth;mark();$('gclose').focus();
+}
+const closeGallery=()=>{$('gal').hidden=true;$('gtrack').innerHTML=''};
+$('dcover').onclick=()=>sel&&openGallery(sel);$('gclose').onclick=closeGallery;
+addEventListener('keydown',e=>{if($('gal').hidden)return;const tr=$('gtrack');
+  if(e.key==='Escape')closeGallery();else if(e.key==='ArrowRight')tr.scrollBy({left:tr.clientWidth,behavior:'smooth'});else if(e.key==='ArrowLeft')tr.scrollBy({left:-tr.clientWidth,behavior:'smooth'})});
+
 function closeDetail(){
   sel=null;showSheet(mode);
   if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[]});

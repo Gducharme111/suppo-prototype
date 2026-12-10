@@ -6,8 +6,9 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Pro
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
-  const fresh = u.origin === location.origin || u.hostname === 'raw.githubusercontent.com';      // app + data: network first
-  const lib = /unpkg\.com|fonts\.(googleapis|gstatic)\.com/.test(u.hostname);                    // libraries & fonts: cache first
+  const photo = u.origin === location.origin && u.pathname.includes('/assets/stores/');          // store photos: named by content, never change
+  const fresh = !photo && (u.origin === location.origin || u.hostname === 'raw.githubusercontent.com'); // app + data: network first
+  const lib = photo || /unpkg\.com|fonts\.(googleapis|gstatic)\.com/.test(u.hostname);           // libraries, fonts, photos: cache first
   if (!fresh && !lib) return;                                                                     // map tiles, store sites: browser default
   e.respondWith(fresh
     ? fetch(e.request).then(r => { if (r.ok) caches.open(CACHE).then(c => c.put(e.request, r.clone())); return r; }).catch(() => caches.match(e.request))

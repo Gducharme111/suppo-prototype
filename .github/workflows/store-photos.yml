@@ -1,0 +1,45 @@
+name: Store photos
+
+# Shrinks photos dropped in photos/<store-id>/ into fast WebP files and adds them to the store.
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - 'photos/**'
+      - 'scripts/store-photos.py'
+      - '.github/workflows/store-photos.yml'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: store-photos
+  cancel-in-progress: false
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow pillow-heif
+      - name: Convert photos
+        run: python3 scripts/store-photos.py
+      - name: Commit
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          git config user.name "suppo-photo-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A assets/stores data/stores.json photos
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Store photos update $(date -u +%F)"
+          for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 5; done; exit 1
+      - name: Report problems
+        if: failure() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/alert.mjs "Store photo bot failed" - "The store photo bot could not process some photos (wrong folder name, or a file it can't read)."

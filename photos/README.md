@@ -1,0 +1,87 @@
+# Store photos
+
+Drop a store's photos into a folder named after the store below, e.g. `photos/muscle-mecca-stellenbosch/`.
+The photo bot then shrinks them for the app, removes location data, adds them to the store and deletes the originals.
+
+- Up to 8 photos per store. Name one `cover.jpg` to choose the cover; otherwise the first one (by name) is used.
+- JPG, PNG, WebP or iPhone HEIC all work. Landscape photos look best.
+- Adding photos later adds them to the store's gallery; the cover only changes if you add a new `cover.*`.
+
+## Store folders
+
+- `muscle-medz-stellenbosch` — Muscle Medz, Stellenbosch
+- `muscle-medz-somerset-west` — Muscle Medz, Somerset West
+- `muscle-medz-sea-point` — Muscle Medz, Sea Point
+- `muscle-medz-claremont` — Muscle Medz, Claremont
+- `muscle-medz-tygervalley` — Muscle Medz, Tygervalley
+- `muscle-medz-vanderbijlpark` — Muscle Medz, Vanderbijlpark
+- `muscle-medz-springs` — Muscle Medz, Springs
+- `muscle-medz-boksburg` — Muscle Medz, Boksburg
+- `muscle-medz-potchefstroom` — Muscle Medz, Potchefstroom
+- `muscle-medz-nelspruit-mbombela` — Muscle Medz, Nelspruit (Mbombela)
+- `xtreme-nutrition-alberton` — Xtreme Nutrition, Alberton
+- `xtreme-nutrition-bryanston` — Xtreme Nutrition, Bryanston
+- `xtreme-nutrition-cedar-square` — Xtreme Nutrition, Cedar Square
+- `xtreme-nutrition-fourways-mall` — Xtreme Nutrition, Fourways Mall
+- `xtreme-nutrition-cresta` — Xtreme Nutrition, Cresta
+- `xtreme-nutrition-clearwater-mall` — Xtreme Nutrition, Clearwater Mall
+- `xtreme-nutrition-benmore` — Xtreme Nutrition, Benmore
+- `xtreme-nutrition-morningside` — Xtreme Nutrition, Morningside
+- `xtreme-nutrition-rosebank` — Xtreme Nutrition, Rosebank
+- `xtreme-nutrition-brooklyn-mall` — Xtreme Nutrition, Brooklyn Mall
+- `xtreme-nutrition-menlyn-park` — Xtreme Nutrition, Menlyn Park
+- `xtreme-nutrition-menlyn-maine` — Xtreme Nutrition, Menlyn Maine
+- `xtreme-nutrition-claremont` — Xtreme Nutrition, Claremont
+- `xtreme-nutrition-green-point` — Xtreme Nutrition, Green Point
+- `xtreme-nutrition-canal-walk` — Xtreme Nutrition, Canal Walk
+- `xtreme-nutrition-cape-gate` — Xtreme Nutrition, Cape Gate
+- `xtreme-nutrition-tyger-valley` — Xtreme Nutrition, Tyger Valley
+- `xtreme-nutrition-gardens` — Xtreme Nutrition, Gardens
+- `xtreme-nutrition-stellenbosch` — Xtreme Nutrition, Stellenbosch
+- `xtreme-nutrition-sea-point` — Xtreme Nutrition, Sea Point
+- `xtreme-nutrition-de-waterkant` — Xtreme Nutrition, De Waterkant
+- `xtreme-nutrition-wembley-square` — Xtreme Nutrition, Wembley Square
+- `xtreme-nutrition-cornubia` — Xtreme Nutrition, Cornubia
+- `xtreme-nutrition-umhlanga` — Xtreme Nutrition, Umhlanga
+- `xtreme-nutrition-la-lucia` — Xtreme Nutrition, La Lucia
+- `xtreme-nutrition-cascades` — Xtreme Nutrition, Cascades
+- `xtreme-nutrition-the-pavilion` — Xtreme Nutrition, The Pavilion
+- `doorman-nutrition-bluff` — Doorman Nutrition, Bluff
+- `doorman-nutrition-umhlanga` — Doorman Nutrition, Umhlanga
+- `doorman-nutrition-hillcrest` — Doorman Nutrition, Hillcrest
+- `doorman-nutrition-kloof` — Doorman Nutrition, Kloof
+- `doorman-nutrition-overport` — Doorman Nutrition, Overport
+- `doorman-nutrition-ballito` — Doorman Nutrition, Ballito
+- `doorman-nutrition-westville` — Doorman Nutrition, Westville
+- `muscle-mecca-nelspruit` — Muscle Mecca, Nelspruit
+- `muscle-mecca-ermelo` — Muscle Mecca, Ermelo
+- `muscle-mecca-secunda` — Muscle Mecca, Secunda
+- `muscle-mecca-pretoria-faerie-glen` — Muscle Mecca, Pretoria (Faerie Glen)
+- `muscle-mecca-centurion` — Muscle Mecca, Centurion
+- `muscle-mecca-table-bay` — Muscle Mecca, Table Bay
+- `muscle-mecca-greenstone` — Muscle Mecca, Greenstone
+- `muscle-mecca-ruimsig` — Muscle Mecca, Ruimsig
+- `muscle-mecca-randburg` — Muscle Mecca, Randburg
+- `muscle-mecca-port-elizabeth-gqeberha` — Muscle Mecca, Port Elizabeth (Gqeberha)
+- `muscle-mecca-stellenbosch` — Muscle Mecca, Stellenbosch
+- `muscle-mecca-winelands-paarl` — Muscle Mecca, Winelands (Paarl)
+- `muscle-mecca-glenvista` — Muscle Mecca, Glenvista
+- `psycho-skull-rustenburg` — Psycho Skull, Rustenburg
+- `psycho-skull-brits` — Psycho Skull, Brits
+- `psycho-skull-uitenhage-kariega` — Psycho Skull, Uitenhage (Kariega)
+- `supplement-world-bellville-south` — Supplement World, Bellville South
+- `nutrition-rage-witbank-head-office` — Nutrition Rage, Witbank (head office)
+- `nutrition-rage-middelburg` — Nutrition Rage, Middelburg
+- `nutrition-rage-boksburg` — Nutrition Rage, Boksburg
+- `nutrition-rage-potchefstroom` — Nutrition Rage, Potchefstroom
+- `nutrition-rage-blouberg` — Nutrition Rage, Blouberg
+- `fitness-empire-umhlanga` — Fitness Empire, Umhlanga
+- `fitness-empire-westwood-mall-westville` — Fitness Empire, Westwood Mall (Westville)
+- `healthtwin-centurion-lifestyle-centre` — HealthTwin, Centurion Lifestyle Centre
+- `healthtwin-mall-reds` — HealthTwin, Mall@Reds
+- `pns-fourways` — PNS, Fourways
+- `pns-midrand-kyalami-corner` — PNS, Midrand (Kyalami Corner)
+- `pns-lonehill` — PNS, Lonehill
+- `pns-tokai-blue-route-mall` — PNS, Tokai (Blue Route Mall)
+- `pns-table-view-bayside-mall` — PNS, Table View (Bayside Mall)
+- `pns-westville-the-pavilion` — PNS, Westville (The Pavilion)
