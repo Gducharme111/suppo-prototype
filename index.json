@@ -1,0 +1,85 @@
+{
+ "updated": "2026-12-11T16:21:50.117Z",
+ "brands": {
+  "Muscle Medz": {
+   "file": "muscle-medz.json",
+   "status": "ok",
+   "count": 198,
+   "updated": "2026-12-11T16:26:33.439Z",
+   "source": "https://www.musclemedz.co.za",
+   "platform": "item list + product pages"
+  },
+  "Xtreme Nutrition": {
+   "file": "xtreme-nutrition.json",
+   "status": "ok",
+   "count": 408,
+   "updated": "2026-12-11T16:26:39.691Z",
+   "source": "https://xtremenutrition.co.za",
+   "platform": "woocommerce"
+  },
+  "Doorman Nutrition": {
+   "file": "doorman-nutrition.json",
+   "status": "ok",
+   "count": 132,
+   "updated": "2026-12-11T16:26:42.814Z",
+   "source": "https://doormannutrition.co.za",
+   "platform": "site data file"
+  },
+  "Muscle Mecca": {
+   "file": "muscle-mecca.json",
+   "status": "ok",
+   "count": 207,
+   "updated": "2026-12-11T16:26:43.759Z",
+   "source": "https://musclemeccasa.co.za",
+   "platform": "shopify"
+  },
+  "Psycho Skull": {
+   "file": "psycho-skull.json",
+   "status": "ok",
+   "count": 443,
+   "updated": "2026-12-11T16:26:57.683Z",
+   "source": "https://www.psychoskull.co.za",
+   "platform": "woocommerce"
+  },
+  "Supplement World": {
+   "file": "supplement-world.json",
+   "status": "ok",
+   "count": 311,
+   "updated": "2026-12-11T16:27:17.548Z",
+   "source": "https://supplementworld.co.za",
+   "platform": "listing pages"
+  },
+  "Nutrition Rage": {
+   "file": "nutrition-rage.json",
+   "status": "ok",
+   "count": 114,
+   "updated": "2026-12-11T16:27:23.087Z",
+   "source": "https://nutritionrage.com",
+   "platform": "woocommerce"
+  },
+  "Fitness Empire": {
+   "file": "fitness-empire.json",
+   "status": "ok",
+   "count": 67,
+   "updated": "2026-12-11T16:27:30.309Z",
+   "source": "https://fitnessempire.co.za",
+   "platform": "woocommerce"
+  },
+  "HealthTwin": {
+   "file": null,
+   "status": "none",
+   "count": 0,
+   "updated": null,
+   "source": null,
+   "platform": null
+  },
+  "PNS": {
+   "file": "pns.json",
+   "status": "ok",
+   "count": 86,
+   "updated": "2026-12-11T16:27:32.509Z",
+   "source": "https://perfectnutrition.co.za",
+   "platform": "shopify"
+  }
+ }
+}
